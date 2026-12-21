@@ -73,15 +73,17 @@ test("scroll narrative reaches all states and reverses", async ({ page }) => {
 test("docs tabs support keyboard and command copying", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/docs/");
-  await expect(page.locator("astro-island")).not.toHaveAttribute("ssr", "");
-  await page.getByRole("tab", { name: /1\. (Install|Build locally)/ }).focus();
+  const tabs = page.getByRole("tablist", { name: "Quickstart commands" });
+  const quickstart = page.locator("astro-island").filter({ has: tabs });
+  await expect(quickstart).not.toHaveAttribute("ssr", "");
+  await quickstart.getByRole("tab", { name: /1\. (Install|Build locally)/ }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "2. Run check" })).toHaveAttribute(
+  await expect(quickstart.getByRole("tab", { name: "2. Run check" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await page.getByRole("button", { name: "Copy command" }).click();
-  await expect(page.getByRole("status")).toHaveText("Copied");
+  await quickstart.getByRole("button", { name: "Copy command" }).click();
+  await expect(quickstart.getByRole("status")).toHaveText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("--strict");
   const response = await page.request.get("/examples/provider.json");
   expect((await response.json()).tools[0].name).toBe("getOrder");

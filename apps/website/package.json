@@ -11,7 +11,7 @@
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1",
     "typecheck": "astro check",
-    "test": "playwright test",
+    "test": "node --test src/lib/setup-prompt.test.ts && playwright test",
     "format": "prettier --write \"src/**/*.astro\" \"src/**/*.css\"",
     "format:check": "prettier --check \"src/**/*.astro\" \"src/**/*.css\""
   },
