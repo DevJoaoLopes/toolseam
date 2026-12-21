@@ -116,6 +116,8 @@ test("without JavaScript the workbench, narrative, and quickstart are readable",
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.getByTestId("workbench-output")).toContainText("SEAM-RESULT-002");
+  await expect(page.locator("#how-it-works")).toContainText("exportProviderManifest");
+  await expect(page.locator("#how-it-works")).toContainText("defineToolContract");
   await expect(page.locator(".static-story")).toBeVisible();
   await expect(page.locator(".static-story .story-scene")).toHaveCount(4);
   await page.goto("/docs/");
@@ -195,4 +197,45 @@ test("framework support grid lists available links and disabled soon frameworks"
   if (ecosystemBox && gridBox) {
     expect(gridBox.y).toBeGreaterThanOrEqual(ecosystemBox.y + ecosystemBox.height);
   }
+});
+
+test("code bridge switches provider exporters and keeps consumer contract visible", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const section = page.locator('#how-it-works[aria-label="Generated from source code"]');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toBeVisible();
+  await expect(section).toContainText("exportProviderManifest");
+  await expect(section).toContainText("defineToolContract");
+  await expect(section).toContainText("useFrontendTool");
+
+  await section.getByRole("tab", { name: "AI SDK" }).click();
+  await expect(section).toContainText("exportProviderManifestFromTools");
+
+  await section.getByRole("tab", { name: ".NET MAF" }).click();
+  await expect(section).toContainText("ToolsJsonExporter.Export");
+
+  await section.getByRole("tab", { name: "Python" }).click();
+  await expect(section).toContainText("export_tools_json_file");
+  await expect(section).toContainText("defineToolContract");
+});
+
+test("why toolseam states CI guarantees, when not to use it, and real CLI output", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const why = page.locator('#why-toolseam[aria-label="Why Toolseam"]');
+  await expect(why).toBeVisible();
+  await expect(why).toContainText("InferUITools");
+  await expect(why).toContainText("ag-ui-validate");
+  await expect(why).toContainText("mcp-contracts");
+  await expect(why).toContainText("SEAM-SCHEMA-001");
+
+  const quickstart = page.locator("#quickstart");
+  await expect(quickstart).toContainText("Toolseam Check Passed");
+  await expect(quickstart).toContainText("--format junit");
+  await expect(quickstart).not.toContainText("…");
 });

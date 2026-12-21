@@ -1,0 +1,93 @@
+---
+const guarantees = [
+  {
+    eyebrow: "01 · DETERMINISTIC",
+    title: "No LLM calls or API keys",
+    body: "Static JSON Schema evaluation runs in milliseconds in CI with zero token cost, no browser spin-up, and zero prompt flakiness.",
+  },
+  {
+    eyebrow: "02 · AGENT-NATIVE",
+    title: "Models agent-UI semantics",
+    body: "Validates executionSide (backend vs frontend), human-in-the-loop requiresApproval flags, directional input/output variance, and fallbackPolicy.",
+  },
+  {
+    eyebrow: "03 · ZERO LOCK-IN",
+    title: "Dev-only footprint",
+    body: "Installs as a devDependency. Never wraps your agent runtime, intercepts live traffic, or ships bytes into your browser bundle.",
+  },
+  {
+    eyebrow: "04 · FAIL-CLOSED",
+    title: "Inconclusive is never a pass",
+    body: "Under --strict, unsupported constructs like $ref, not, or nested argument objects emit SEAM-SCHEMA-001 and exit 2 instead of returning a false green check.",
+  },
+] as const;
+---
+
+<section class="positioning-section shell" id="why-toolseam" aria-label="Why Toolseam">
+  <div class="section-heading">
+    <span class="eyebrow eyebrow-plain">WHY TOOLSEAM · HONEST SCOPE</span>
+    <h2>
+      Built for CI boundaries,<br /><em>not every TypeScript repo.</em>
+    </h2>
+    <p class="section-lead">
+      Contract testing earns its keep when your agent and interface cannot share compile-time types.
+      When a simpler tool already solves your case, use that instead.
+    </p>
+  </div>
+
+  <div class="guarantee-grid">
+    {
+      guarantees.map((item) => (
+        <article class="guarantee-card">
+          <span class="guarantee-eyebrow">{item.eyebrow}</span>
+          <h3>{item.title}</h3>
+          <p>{item.body}</p>
+        </article>
+      ))
+    }
+  </div>
+
+  <div class="fit-grid">
+    <article class="fit-card fit-card-use">
+      <div class="fit-card-head">
+        <span class="fit-tag fit-tag-use">Use Toolseam when</span>
+      </div>
+      <ul>
+        <li>
+          <strong>Agent and UI cross languages or repos</strong> — for example a .NET, Python, or
+          Mastra agent paired with an independently deployed React frontend.
+        </li>
+        <li>
+          <strong>Widgets depend on backend tool results</strong> — silent field renames return HTTP
+          200 while rendering empty cards in production.
+        </li>
+        <li>
+          <strong>The agent invokes browser tools or approvals</strong> — drift in{" "}
+          <code>executionSide</code>, argument enums, or <code>requiresApproval</code> breaks client
+          execution and safety gates.
+        </li>
+      </ul>
+    </article>
+
+    <article class="fit-card fit-card-skip">
+      <div class="fit-card-head">
+        <span class="fit-tag fit-tag-skip">Skip it when</span>
+      </div>
+      <ul>
+        <li>
+          <strong>One TypeScript monorepo with Vercel AI SDK</strong> —{" "}
+          <code>InferUITools</code> already types tool inputs and outputs end to end at compile
+          time.
+        </li>
+        <li>
+          <strong>You need wire-level protocol conformance</strong> — use{" "}
+          <code>ag-ui-validate</code> to verify AG-UI event streams and framing.
+        </li>
+        <li>
+          <strong>Producer-only MCP schema snapshots</strong> — if you have no UI consumer
+          expectations to check against, use <code>mcp-contracts</code>.
+        </li>
+      </ul>
+    </article>
+  </div>
+</section>

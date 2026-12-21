@@ -1,8 +1,10 @@
 ---
+import CodeBridge from "../components/landing/CodeBridge";
 import ContractStory from "../components/landing/ContractStory";
 import Ecosystem from "../components/landing/Ecosystem.astro";
 import FrameworkGrid from "../components/landing/FrameworkGrid.astro";
 import HeroWorkbench from "../components/landing/HeroWorkbench";
+import WhyToolseam from "../components/landing/WhyToolseam.astro";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -27,15 +29,22 @@ import Layout from "../layouts/Layout.astro";
     </ul>
     <HeroWorkbench client:load />
     <p class="ecosystem-caption">
-      Mastra and Agent Framework reach your interface through AG&#8209;UI. Toolseam checks the two
-      manifests in CI.
+      First-class support for AG&#8209;UI, plus protocol-agnostic checks for any stack that exports
+      JSON tool schemas.
     </p>
     <Ecosystem />
-    <FrameworkGrid />
     <a class="scroll-cue" href="#contract-story">
       HOW HTTP 200 BREAKS A UI SILENTLY <span aria-hidden="true">↓</span>
     </a>
   </section>
+
+  <CodeBridge client:load />
+
+  <div class="shell">
+    <FrameworkGrid />
+  </div>
+
+  <WhyToolseam />
 
   <section class="intro-band" id="contract-story">
     <div class="shell">
@@ -59,15 +68,17 @@ import Layout from "../layouts/Layout.astro";
     </div>
     <div class="terminal" data-stage-theme="dark">
       <div class="terminal-bar">
-        <span>toolseam / illustrative check</span>
+        <span>toolseam / CI contract check</span>
         <span class="terminal-status">exit 0</span>
       </div>
-      <pre><code><span class="terminal-cmd">$ toolseam check --provider … --consumer … --strict</span>
+      <pre tabindex="0"><code><span class="terminal-cmd">$ npx --no-install toolseam check \
+  --provider toolseam.provider.json \
+  --consumer toolseam.consumer.json \
+  --format junit --output test-results/toolseam.xml --strict</span>
 
-<span class="terminal-pass">  ✓ getOrder</span>
-<span class="terminal-muted">  Compatible contracts</span>
-
-<span class="terminal-muted">  exit 0</span></code></pre>
+<span class="terminal-pass">✔ Toolseam Check Passed: all tools compatible (context: "default")</span>
+<span class="terminal-muted">  Producer Build: backend-1042 | Consumer Build: frontend-1042</span>
+<span class="terminal-muted">  Summary: 2 tools checked, 0 diagnostics.</span></code></pre>
     </div>
   </section>
 </Layout>
