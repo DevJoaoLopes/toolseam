@@ -2,7 +2,7 @@ import type { ConsumerExpectations, ProviderManifest } from "@toolseam/core/cont
 
 export type WorkbenchScenarioId = "result-drift" | "approval-drift" | "input-drift" | "in-sync";
 
-export interface WorkbenchCodeLine {
+interface WorkbenchCodeLine {
   text: string;
   tone?: "muted" | "fail" | "pass";
 }

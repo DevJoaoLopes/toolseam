@@ -137,7 +137,8 @@
   color: var(--foreground-body);
   font-size: 12px;
   line-height: 1.65;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .code-bridge-ci-bar {

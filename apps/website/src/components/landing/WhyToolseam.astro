@@ -54,17 +54,17 @@ const guarantees = [
       </div>
       <ul>
         <li>
-          <strong>Agent and UI cross languages or repos</strong> — for example a .NET, Python, or
-          Mastra agent paired with an independently deployed React frontend.
+          <strong>Agent and UI cross languages or repos</strong> — for example a .NET, Python, or Mastra
+          agent paired with an independently deployed React frontend.
         </li>
         <li>
-          <strong>Widgets depend on backend tool results</strong> — silent field renames return HTTP
-          200 while rendering empty cards in production.
+          <strong>Widgets depend on backend tool results</strong> — silent field renames return HTTP 200
+          while rendering empty cards in production.
         </li>
         <li>
           <strong>The agent invokes browser tools or approvals</strong> — drift in{" "}
-          <code>executionSide</code>, argument enums, or <code>requiresApproval</code> breaks client
-          execution and safety gates.
+          <code>executionSide</code>, argument enums, or <code>requiresApproval</code> breaks client execution
+          and safety gates.
         </li>
       </ul>
     </article>
@@ -76,16 +76,15 @@ const guarantees = [
       <ul>
         <li>
           <strong>One TypeScript monorepo with Vercel AI SDK</strong> —{" "}
-          <code>InferUITools</code> already types tool inputs and outputs end to end at compile
-          time.
+          <code>InferUITools</code> already types tool inputs and outputs end to end at compile time.
         </li>
         <li>
           <strong>You need wire-level protocol conformance</strong> — use{" "}
           <code>ag-ui-validate</code> to verify AG-UI event streams and framing.
         </li>
         <li>
-          <strong>Producer-only MCP schema snapshots</strong> — if you have no UI consumer
-          expectations to check against, use <code>mcp-contracts</code>.
+          <strong>Producer-only MCP schema snapshots</strong> — if you have no UI consumer expectations
+          to check against, use <code>mcp-contracts</code>.
         </li>
       </ul>
     </article>

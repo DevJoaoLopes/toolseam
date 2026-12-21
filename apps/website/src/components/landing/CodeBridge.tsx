@@ -129,7 +129,7 @@ export default function CodeBridge() {
                   <code>{item.filename}</code>
                   <span>{item.note}</span>
                 </div>
-                <pre className="code-bridge-pre" tabIndex={0}>
+                <pre className="code-bridge-pre">
                   <code>{item.code}</code>
                 </pre>
               </TabsContent>
@@ -147,7 +147,7 @@ export default function CodeBridge() {
               <code>frontend-tools.tsx · @toolseam/core/builders</code>
               <span>Works with Zod 4, Valibot, or any Standard JSON Schema.</span>
             </div>
-            <pre className="code-bridge-pre" tabIndex={0}>
+            <pre className="code-bridge-pre">
               <code>{consumerSnippet}</code>
             </pre>
           </div>

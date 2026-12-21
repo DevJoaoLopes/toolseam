@@ -45,7 +45,9 @@ export default function HeroWorkbench() {
                   type="button"
                   className="workbench-toggle-btn"
                   aria-pressed={active}
-                  data-active-state={active ? (item.status === "pass" ? "sync" : "drift") : undefined}
+                  data-active-state={
+                    active ? (item.status === "pass" ? "sync" : "drift") : undefined
+                  }
                   onClick={() => setScenarioId(item.id)}
                 >
                   {item.label}
