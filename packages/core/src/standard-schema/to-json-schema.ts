@@ -1,6 +1,6 @@
 import type { StandardJSONSchemaV1 } from "@standard-schema/spec";
 import type { Result } from "../contracts/types.js";
-import { convertZod3, isZod3 } from "./zod3.js";
+import { Zod3FidelityError, convertZod3, isZod3 } from "./zod3.js";
 import { LegacyZodError, convertLegacyZod4, isLegacyZod4 } from "./zod4-legacy.js";
 
 export type ToJsonSchemaIo = "input" | "output";
@@ -60,6 +60,17 @@ function getConverter(
 }
 
 export function toJsonSchema(schema: unknown, io: ToJsonSchemaIo): Result<Record<string, unknown>> {
+  try {
+    return convertSchema(schema, io);
+  } catch {
+    return {
+      ok: false,
+      errors: [`Cannot inspect schema for JSON Schema conversion (io: ${io}).`],
+    };
+  }
+}
+
+function convertSchema(schema: unknown, io: ToJsonSchemaIo): Result<Record<string, unknown>> {
   const converter = getConverter(schema);
   if (!converter) {
     if (isLegacyZod4(schema)) {
@@ -80,7 +91,7 @@ export function toJsonSchema(schema: unknown, io: ToJsonSchemaIo): Result<Record
         return {
           ok: false,
           errors: [
-            `Cannot convert Zod 3 schema (${io}): ${err instanceof Error ? err.message : "unsupported schema"} Use a supported schema or direct JSON Schema.`,
+            `Cannot convert Zod 3 schema (${io}): ${err instanceof Zod3FidelityError ? err.message : "Unable to inspect schema."} Use a supported schema or direct JSON Schema.`,
           ],
         };
       }
@@ -135,11 +146,14 @@ function rejectZod4Loss(schema: unknown, io: ToJsonSchemaIo): void {
       ) {
         throw new ZodFidelityError("Custom refinements cannot be represented faithfully.");
       }
-      if (io === "output" && def.type === "object") {
+      if (def.type === "object") {
         if (isRecord(def.shape) && Object.hasOwn(def.shape, "__proto__")) {
-          throw new ZodFidelityError("Zod output cannot represent a declared __proto__ property.");
+          throw new ZodFidelityError(
+            "Zod cannot faithfully represent a declared __proto__ property.",
+          );
         }
         if (
+          io === "output" &&
           isRecord(def.catchall) &&
           isRecord(def.catchall._zod) &&
           isRecord(def.catchall._zod.def) &&
@@ -155,6 +169,13 @@ function rejectZod4Loss(schema: unknown, io: ToJsonSchemaIo): void {
       }
       if (def.format === "regex" && def.pattern instanceof RegExp && def.pattern.flags) {
         throw new ZodFidelityError("Regular expression flags cannot be represented faithfully.");
+      }
+      if (
+        def.check === "string_format" &&
+        def.format === "includes" &&
+        def.position !== undefined
+      ) {
+        throw new ZodFidelityError("A positioned includes check cannot be represented faithfully.");
       }
       if (def.type === "custom" || def.check === "custom") {
         throw new ZodFidelityError("Custom refinements cannot be represented faithfully.");

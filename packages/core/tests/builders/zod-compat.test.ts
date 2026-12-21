@@ -250,6 +250,101 @@ describe("Zod compatibility", () => {
     ).toThrow(/regex|flag/i);
   });
 
+  it.each(["input", "output"] as const)(
+    "rejects Zod 4 positioned includes with newline pattern loss for %s",
+    (io) => {
+      const value = z4.string().includes("x", { position: 2 });
+      expect(value.safeParse("a\nx").success).toBe(true);
+      expect(value.safeParse("abx").success).toBe(true);
+      expect(value.safeParse("ax").success).toBe(false);
+      const schema = z4.object({ value });
+      const call = () =>
+        io === "input"
+          ? defineToolContract({ name: "includes", parameters: schema })
+          : defineToolContract({ name: "includes", parameters: z4.object({}), returns: schema });
+      expect(call).toThrow(/includes|position/i);
+    },
+  );
+
+  it("does not expose errors while identifying a Zod 3 schema", () => {
+    const schema = z3.object({});
+    Object.defineProperty(schema, "_def", {
+      get() {
+        throw new Error("SECRET_DEFINITION");
+      },
+    });
+    try {
+      defineToolContract({ name: "safe-identification", parameters: schema });
+      throw new Error("expected failure");
+    } catch (error) {
+      expect(String(error)).not.toContain("SECRET_DEFINITION");
+      expect(String(error)).toMatch(/safe-identification/);
+    }
+  });
+
+  it("rejects explicit zero and empty-needle positions while preserving unpositioned patterns", () => {
+    expect(z4.string().includes("", { position: 3 }).safeParse("a").success).toBe(true);
+    for (const value of [
+      z4.string().includes("x", { position: 0 }),
+      z4.string().includes("", { position: 3 }),
+    ]) {
+      expect(() =>
+        defineToolContract({ name: "position", parameters: z4.object({ value }) }),
+      ).toThrow(/includes|position/i);
+    }
+    for (const value of [
+      z4.string().includes("x"),
+      z4.string().startsWith("x"),
+      z4.string().endsWith("x"),
+      z4.string().regex(/x/),
+    ]) {
+      const schema = z4.object({ value });
+      expect(() =>
+        defineToolContract({ name: "safe-pattern", parameters: schema, returns: schema }),
+      ).not.toThrow();
+    }
+  });
+
+  it("rejects positioned includes in the other tested Zod 4 installation", () => {
+    const schema = z45.object({ value: z45.string().includes("x", { position: 2 }) });
+    expect(schema.safeParse({ value: "a\nx" }).success).toBe(true);
+    expect(() => defineToolContract({ name: "other-version", parameters: schema })).toThrow(
+      /position/i,
+    );
+    expect(() =>
+      defineToolContract({ name: "other-version", parameters: z45.object({}), returns: schema }),
+    ).toThrow(/position/i);
+  });
+
+  it.each([
+    ["includes", z4.string().includes("x"), ["a\nx", "x\n"], ["a\nb"]],
+    ["startsWith", z4.string().startsWith("x"), ["x\na", "x"], ["a\nx"]],
+    ["endsWith", z4.string().endsWith("x"), ["a\nx", "x"], ["x\na"]],
+    ["regex", z4.string().regex(/x/), ["a\nx", "x\n"], ["a\nb"]],
+  ] as const)(
+    "preserves unpositioned %s pattern behavior on newline samples",
+    (_label, value, valid, invalid) => {
+      const schema = z4.object({ value });
+      const contract = defineToolContract({ name: "pattern", parameters: schema, returns: schema });
+      for (const schemaJson of [
+        contract.requirement.expectedParameters,
+        contract.requirement.expectedReturns?.schema,
+      ]) {
+        if (!schemaJson || !("properties" in schemaJson)) throw new Error("missing schema");
+        const properties = schemaJson.properties as Record<string, { pattern: string }>;
+        const pattern = new RegExp(properties.value.pattern);
+        for (const input of valid) {
+          expect(value.safeParse(input).success).toBe(true);
+          expect(pattern.test(input)).toBe(true);
+        }
+        for (const input of invalid) {
+          expect(value.safeParse(input).success).toBe(false);
+          expect(pattern.test(input)).toBe(false);
+        }
+      }
+    },
+  );
+
   it("rejects nested Zod 4 transformations in parameters and returns", () => {
     const transform = z4.string().transform((value) => value.length);
     expect(() =>
@@ -521,6 +616,32 @@ describe("Zod compatibility", () => {
   });
 
   it.each(["input", "output"] as const)(
+    "does not expose Zod 3 shape-property getter errors in %s",
+    (io) => {
+      const shape: Record<string, ReturnType<typeof z3.string>> = {};
+      Object.defineProperty(shape, "value", {
+        enumerable: true,
+        get() {
+          throw new Error("SECRET_SHAPE_PROPERTY");
+        },
+      });
+      const schema = z3.object(shape);
+      const call = () =>
+        io === "input"
+          ? defineToolContract({ name: "safe-getter", parameters: schema })
+          : defineToolContract({ name: "safe-getter", parameters: z3.object({}), returns: schema });
+      expect(call).toThrow();
+      try {
+        call();
+      } catch (error) {
+        expect(String(error)).not.toContain("SECRET_SHAPE_PROPERTY");
+        expect(String(error)).toMatch(/safe-getter/);
+        expect(String(error)).toContain(io);
+      }
+    },
+  );
+
+  it.each(["input", "output"] as const)(
     "does not disclose native conversion callback errors for %s",
     (io) => {
       const schema = z4.object({
@@ -573,6 +694,56 @@ describe("Zod compatibility", () => {
     expect(() =>
       defineToolContract({ name: "unsafe-key", parameters: z3.object({}), returns: schema }),
     ).toThrow(/proto/i);
+  });
+
+  it.each([
+    ["Zod 3", z3.object({ ["__proto__"]: z3.string().optional() })],
+    ["legacy Zod 4", old4.object({ ["__proto__"]: old4.string().optional() })],
+  ] as const)("rejects optional __proto__ input for %s", (name, schema) => {
+    expect(schema.safeParse(JSON.parse("{}")).success).toBe(false);
+    expect(schema.safeParse(JSON.parse('{"__proto__":"x"}')).success).toBe(true);
+    expect(schema.safeParse(JSON.parse('{"__proto__":3}')).success).toBe(false);
+    expect(() => defineToolContract({ name, parameters: schema })).toThrow(/proto/i);
+  });
+
+  it.each([
+    ["Zod 3", z3.object({ ["__proto__"]: z3.string() })],
+    ["legacy Zod 4", old4.object({ ["__proto__"]: old4.string() })],
+  ] as const)("rejects required __proto__ input for %s", (name, schema) => {
+    expect(schema.safeParse(JSON.parse("{}")).success).toBe(false);
+    expect(schema.safeParse(JSON.parse('{"__proto__":"x"}')).success).toBe(true);
+    expect(schema.safeParse(JSON.parse('{"__proto__":3}')).success).toBe(false);
+    expect(() => defineToolContract({ name, parameters: schema })).toThrow(/proto/i);
+  });
+
+  it("rejects current Zod 4 declared __proto__ input with different parsing semantics", () => {
+    const schema = z4.object({ ["__proto__"]: z4.string() });
+    expect(schema.safeParse(JSON.parse("{}")).success).toBe(true);
+    expect(schema.safeParse(JSON.parse('{"__proto__":3}')).success).toBe(true);
+    expect(() => defineToolContract({ name: "current-proto", parameters: schema })).toThrow(
+      /proto/i,
+    );
+  });
+
+  it("rejects nested legacy Zod 4 declared __proto__ in return output", () => {
+    const returns = old4.object({
+      nested: old4.object({ ["__proto__"]: old4.string().optional() }),
+    });
+    expect(() =>
+      defineToolContract({ name: "old-output-proto", parameters: old4.object({}), returns }),
+    ).toThrow(/returns.*proto/i);
+  });
+
+  it("rejects nested optional __proto__ inputs in both owned converters", () => {
+    const schemas = [
+      z3.object({ nested: z3.object({ ["__proto__"]: z3.string().optional() }) }),
+      old4.object({ nested: old4.object({ ["__proto__"]: old4.string().optional() }) }),
+    ];
+    for (const schema of schemas) {
+      expect(() => defineToolContract({ name: "nested-proto", parameters: schema })).toThrow(
+        /proto/i,
+      );
+    }
   });
 
   it("rejects Zod 3 passthrough output because parsing drops __proto__", () => {

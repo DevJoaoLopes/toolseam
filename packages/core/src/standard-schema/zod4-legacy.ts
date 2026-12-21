@@ -83,8 +83,8 @@ export function convertLegacyZod4(schema: unknown, io: Direction): RecordValue {
           const properties: RecordValue = Object.create(null);
           const required: string[] = [];
           for (const [key, child] of Object.entries(shape)) {
-            if (io === "output" && key === "__proto__") {
-              throw new LegacyZodError("Unsupported legacy Zod 4 output __proto__ property.");
+            if (key === "__proto__") {
+              throw new LegacyZodError("Unsupported legacy Zod 4 __proto__ property.");
             }
             const converted = convert(child);
             properties[key] = converted.json;
