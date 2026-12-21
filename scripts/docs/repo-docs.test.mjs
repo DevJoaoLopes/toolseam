@@ -41,6 +41,10 @@ test("the generate-contracts skill points to the generators before hand-written 
     "examples/maf-dotnet",
     "AIFunctionFactory.Create",
     "--strict",
+    'executionSide: "backend"',
+    "useRenderTool",
+    "pnpm --filter",
+    "Placeholders do not guarantee",
   ]) {
     assert.ok(skill.includes(tool), `SKILL.md mentions ${tool}`);
   }

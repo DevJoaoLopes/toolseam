@@ -97,14 +97,20 @@ registry observation.
 ## End-to-end guide test
 
 `guide.test.mjs` runs `docs/guides/end-to-end.md` in clean projects. Every fenced block
-declares how it is verified in its info string: `file=<path>` (written into the project),
-`run` (executed in order, with `expect-exit=N` and `seed=<dest>:<repo path>`), `setup`
-(executed in a checkout of this repository), `merge=<file>` (a JSON fragment merged into a
-project file), `output` (lines that must appear in the output of the previous `run` block) or
-`notest` (not executed; the guide says why). A block with no marker fails the test.
+declares how it is verified in its info string: `file=<path>` (written into the project;
+modifiers `copilotkit` and `workspace` route blocks to the CopilotKit type-check project and
+the `pnpm` workspace project), `run` (executed in order, with `expect-exit=N`,
+`seed=<dest>:<repo path>`, and optional `workspace`), `setup` (executed in a checkout of this
+repository), `merge=<file>` (a JSON fragment merged into a project file), `output` (lines that
+must appear in the output of the previous `run` block) or `notest` (not executed; the guide
+says why). A block with no marker fails the test.
 
-Until the packages are on npm, the test installs the `@toolseam/core` and
-`@toolseam/mastra` tarballs produced by the guide's own `setup` block. It installs
-`@mastra/core`, Zod, TypeScript and `tsx` from npm, and type-checks the CopilotKit snippet in a
-second project with `@copilotkit/react-core@1.90.2`. Set `TOOLSEAM_GUIDE_SKIP_COPILOTKIT=1` to skip that
-last step offline, and `TOOLSEAM_GUIDE_KEEP=1` to keep the temporary projects for debugging.
+To verify prepublication candidates from the current checkout without depending on an
+unpublished npm release, the test installs the `@toolseam/core` and `@toolseam/mastra`
+tarballs produced by the guide's own `setup` block. It runs the single-package recipe in a
+clean npm project, runs the `pnpm` workspace recipe in a clean `pnpm` workspace (exercising
+pure-definition provider generation, backend-rendered consumer generation, root
+`toolseam check --strict` pass, and an intentional `SEAM-RESULT-002` failure), and
+type-checks the CopilotKit snippets in a separate project with `@copilotkit/react-core@1.90.2`.
+Set `TOOLSEAM_GUIDE_SKIP_COPILOTKIT=1` to skip that last step offline, and
+`TOOLSEAM_GUIDE_KEEP=1` to keep the temporary projects for debugging.

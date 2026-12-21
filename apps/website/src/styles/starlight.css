@@ -251,6 +251,22 @@ starlight-theme-select select {
   font-weight: 500;
 }
 
+.docs-quickstart .copy-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--sl-color-hairline-light);
+}
+
+.docs-quickstart .copy-prompt .copy-status {
+  display: inline-block;
+  min-height: 1.25rem;
+  margin-top: 0;
+}
+
 .manifest-downloads {
   display: flex;
   flex-wrap: wrap;

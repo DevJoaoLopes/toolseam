@@ -1,0 +1,7 @@
+export function setupPrompt(version: string): string {
+  return [
+    `Add Toolseam to this project. Install @toolseam/core@${version} as an exact development dependency using this project's package manager.`,
+    `If the project uses a Mastra provider, also install @toolseam/mastra@${version} as an exact development dependency.`,
+    "Then follow https://github.com/DevJoaoLopes/toolseam/blob/main/skills/generate-contracts/SKILL.md to generate and validate the project's contract manifests.",
+  ].join("\n");
+}
