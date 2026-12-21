@@ -180,6 +180,7 @@ test("framework support grid lists available links and disabled soon frameworks"
 
   const anyStackLink = grid.locator(".framework-any-stack a");
   await expect(anyStackLink).toBeVisible();
+  await expect(grid.locator(".framework-any-stack")).toContainText("repo-verified");
   const anyStackHref = await anyStackLink.getAttribute("href");
   expect(anyStackHref).toBe("/docs/adapters/ai-sdk-and-python/");
   if (anyStackHref) {
@@ -232,15 +233,20 @@ test("code bridge switches provider exporters and keeps consumer contract visibl
   await expect(section).toContainText("exportProviderManifest");
   await expect(section).toContainText("defineToolContract");
   await expect(section).toContainText("useFrontendTool");
+  await expect(section).toContainText("protocolProfile");
+  await expect(section).toContainText("contextProfile");
 
   await section.getByRole("tab", { name: "AI SDK" }).click();
   await expect(section).toContainText("exportProviderManifestFromTools");
+  await expect(section).toContainText("repo-verified");
 
   await section.getByRole("tab", { name: ".NET MAF" }).click();
   await expect(section).toContainText("ToolsJsonExporter.Export");
 
   await section.getByRole("tab", { name: "Python" }).click();
   await expect(section).toContainText("export_tools_json_file");
+  await expect(section).toContainText("--producer-name");
+  await expect(section).toContainText("--build-id");
   await expect(section).toContainText("defineToolContract");
 });
 
@@ -257,7 +263,9 @@ test("why toolseam states CI guarantees, when not to use it, and real CLI output
   await expect(why).toContainText("SEAM-SCHEMA-001");
 
   const quickstart = page.locator("#quickstart");
-  await expect(quickstart).toContainText("Toolseam Check Passed");
+  await expect(quickstart.locator("pre")).toContainText("Toolseam Check Passed");
+  await expect(quickstart.locator("pre")).toContainText("--strict");
+  await expect(quickstart.locator("pre")).not.toContainText("--format junit");
   await expect(quickstart).toContainText("--format junit");
   await expect(quickstart).not.toContainText("…");
 });

@@ -29,7 +29,7 @@ const manifest = await exportProviderManifest({
     id: "ai-sdk",
     label: "AI SDK",
     filename: "export-provider.ts · @toolseam/ai",
-    note: "Covers Vercel AI SDK and Cloudflare Agents tool() definitions.",
+    note: "Covers Vercel AI SDK & Cloudflare Agents (repo-verified; separate npm publish).",
     code: `import { exportProviderManifestFromTools } from "@toolseam/ai";
 import { tools } from "./agent-tools";
 
@@ -63,7 +63,9 @@ export_tools_json_file(
     [ToolDeclaration(name="getWeather", handler=get_weather, parameters=...)],
     "tools.json",
 )
-# toolseam manifest --from tools-json tools.json -o toolseam.provider.json`,
+# toolseam manifest --from tools-json tools.json \\
+#   --producer-name python-agent --producer-version 1.0.0 \\
+#   --build-id "$GIT_SHA" -o toolseam.provider.json`,
   },
 ];
 
@@ -80,7 +82,12 @@ export const confirmBooking = defineToolContract({
 
 // Same schema drives runtime UI and CI expectations:
 useFrontendTool({ ...confirmBooking.tool, handler });
-createConsumerExpectations({ requires: [confirmBooking.requirement] });`;
+createConsumerExpectations({
+  consumer: { name: "booking-ui", version: "1.0.0", buildId: sha },
+  protocolProfile: "ag-ui@0.1",
+  contextProfile: "default",
+  requires: [confirmBooking.requirement],
+});`;
 
 export default function CodeBridge() {
   const [tab, setTab] = useState("mastra");

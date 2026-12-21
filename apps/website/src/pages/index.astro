@@ -62,7 +62,8 @@ import Layout from "../layouts/Layout.astro";
       <h2>Two manifests.<br /><em>One check.</em></h2>
       <p>
         Describe what your agent provides and what your interface expects. Check the agreement
-        before you ship.
+        before you ship — pass <code>--format junit --output test-results/toolseam.xml</code> to publish
+        CI test reports.
       </p>
       <div class="quickstart-links">
         <a class="text-link" href="/docs/">Make your first contract ↗</a>
@@ -77,8 +78,7 @@ import Layout from "../layouts/Layout.astro";
       <pre
         tabindex="0"><code><span class="terminal-cmd">$ npx --no-install toolseam check \
   --provider toolseam.provider.json \
-  --consumer toolseam.consumer.json \
-  --format junit --output test-results/toolseam.xml --strict</span>
+  --consumer toolseam.consumer.json --strict</span>
 
 <span class="terminal-pass">✔ Toolseam Check Passed: all tools compatible (context: "default")</span>
 <span class="terminal-muted">  Producer Build: backend-1042 | Consumer Build: frontend-1042</span>

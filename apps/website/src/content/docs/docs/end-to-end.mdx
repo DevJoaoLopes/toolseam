@@ -50,7 +50,33 @@ export function BookingTools() {
 }
 ```
 
-Then write `toolseam.consumer.json` from `createConsumerExpectations({ ..., requires: [getWeather.requirement, confirmBooking.requirement] })`.
+Then write two consumer manifests: `toolseam.consumer.json` (all tools the UI relies on) and `toolseam.consumer.frontend.json` (browser-side tools without `expectedReturns`, because AG-UI transmits argument schemas on the wire but never result schemas):
+
+```ts
+const base = {
+  consumer: {
+    name: "booking-ui",
+    version: "1.0.0",
+    buildId: process.env.GIT_SHA || "local",
+  },
+  protocolProfile: "ag-ui@0.1",
+  contextProfile: "default",
+} as const;
+
+const full = createConsumerExpectations({
+  ...base,
+  requires: [getWeather.requirement, confirmBooking.requirement],
+});
+writeFileSync("toolseam.consumer.json", `${JSON.stringify(full, null, 2)}\n`);
+
+const { expectedReturns: _result, ...argsOnly } = confirmBooking.requirement;
+const wireConsumer = createConsumerExpectations({
+  ...base,
+  requires: [argsOnly],
+});
+const wireJson = `${JSON.stringify(wireConsumer, null, 2)}\n`;
+writeFileSync("toolseam.consumer.frontend.json", wireJson);
+```
 
 ## 2. Export the backend manifest (Mastra or .NET)
 

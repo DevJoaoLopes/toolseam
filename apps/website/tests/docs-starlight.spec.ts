@@ -261,6 +261,19 @@ for (const colorScheme of ["light", "dark"] as const) {
   }
 }
 
+test("end-to-end guide creates toolseam.consumer.frontend.json before wire check", async ({
+  page,
+}) => {
+  await page.goto("/docs/end-to-end/");
+  const main = page.locator("main");
+  await expect(main).toContainText("expectedReturns");
+  const text = (await main.textContent()) ?? "";
+  const frontendConsumerIdx = text.indexOf("toolseam.consumer.frontend.json");
+  const wireCheckIdx = text.indexOf("--provider toolseam.wire.json");
+  expect(frontendConsumerIdx).toBeGreaterThan(-1);
+  expect(wireCheckIdx).toBeGreaterThan(frontendConsumerIdx);
+});
+
 test("landing at / remains the custom landing page and not Starlight", async ({ page }) => {
   await page.goto("/");
 
