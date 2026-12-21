@@ -84,7 +84,17 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("status", { name: "Setup prompt copy status" })).toHaveText(
       "Copied",
     );
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(setupPrompt(version));
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(setupPrompt(version));
+    expect(copied).toContain(`@toolseam/core@${version} as an exact development dependency`);
+    expect(copied).toContain(`@toolseam/mastra@${version} as an exact development dependency`);
+    expect(copied).toContain("Use the exact Toolseam version selected above throughout");
+    if (version === "1.0.0-beta.2") {
+      expect(copied).not.toContain("@1.0.0-beta.1");
+      await expect(page.getByText("Bounded Zod 3 support starts in")).toContainText(
+        "1.0.0-beta.2; it is not available in beta.1",
+      );
+    }
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
