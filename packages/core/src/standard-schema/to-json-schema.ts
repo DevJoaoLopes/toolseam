@@ -10,6 +10,33 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && (typeof value === "object" || typeof value === "function");
 }
 
+function plainPrimitive(node: unknown): string | undefined {
+  if (
+    !isRecord(node) ||
+    !isRecord(node._zod) ||
+    !(node._zod.traits instanceof Set) ||
+    !isRecord(node._zod.def)
+  ) {
+    return undefined;
+  }
+  const def = node._zod.def;
+  if (
+    typeof def.type !== "string" ||
+    !["string", "number", "boolean", "null"].includes(def.type) ||
+    Object.keys(def).some((key) => key !== "type" && key !== "checks") ||
+    (def.checks !== undefined && (!Array.isArray(def.checks) || def.checks.length !== 0))
+  ) {
+    return undefined;
+  }
+  return def.type;
+}
+
+function isPlainIdentityPipe(def: Record<string, unknown>): boolean {
+  if (Object.keys(def).some((key) => !["type", "in", "out"].includes(key))) return false;
+  const inputType = plainPrimitive(def.in);
+  return inputType !== undefined && inputType === plainPrimitive(def.out);
+}
+
 function getConverter(
   schema: unknown,
 ): { vendor: string; convert: StandardJSONSchemaV1.Converter } | undefined {
@@ -132,9 +159,9 @@ function rejectZod4Loss(schema: unknown, io: ToJsonSchemaIo): void {
       for (const key of Object.keys(def)) {
         if (key !== "defaultValue") visit(def[key]);
       }
-      if (def.type === "pipe") {
+      if (def.type === "pipe" && !isPlainIdentityPipe(def)) {
         throw new ZodFidelityError(
-          "Zod pipes cannot be represented faithfully; use a supported schema or direct JSON Schema.",
+          "This Zod pipe cannot be represented faithfully; use a supported schema or direct JSON Schema.",
         );
       }
       return;

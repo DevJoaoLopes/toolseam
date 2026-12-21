@@ -136,6 +136,80 @@ describe("Zod compatibility", () => {
     ).toThrow(/returns.*pipe/i);
   });
 
+  it.each([
+    [
+      "4.6",
+      z4.object({
+        nested: z4.object({
+          text: z4.string().pipe(z4.string()),
+          count: z4.number().pipe(z4.number()),
+          flag: z4.boolean().pipe(z4.boolean()),
+          empty: z4.null().pipe(z4.null()),
+        }),
+      }),
+    ],
+    [
+      "4.5",
+      z45.object({
+        nested: z45.object({
+          text: z45.string().pipe(z45.string()),
+          count: z45.number().pipe(z45.number()),
+          flag: z45.boolean().pipe(z45.boolean()),
+          empty: z45.null().pipe(z45.null()),
+        }),
+      }),
+    ],
+  ] as const)(
+    "preserves plain primitive identity pipes for input and output on Zod %s",
+    (_version, schema) => {
+      const contract = defineToolContract({
+        name: "identity-pipe",
+        parameters: schema,
+        returns: schema,
+      });
+      expect(contract.tool.parameters).toBe(schema);
+      const input = contract.requirement.expectedParameters;
+      const output = contract.requirement.expectedReturns?.schema;
+      if (!input || !output) throw new Error("missing schemas");
+      const ajv = new Ajv();
+      const validatesInput = ajv.compile(input);
+      const validatesOutput = ajv.compile(output);
+      const valid = { nested: { text: "yes", count: 4, flag: true, empty: null } };
+      const invalid = { nested: { text: 4, count: 4, flag: true, empty: null } };
+      expect(schema.safeParse(valid).success).toBe(true);
+      expect(schema.safeParse(invalid).success).toBe(false);
+      expect(validatesInput(valid)).toBe(true);
+      expect(validatesOutput(valid)).toBe(true);
+      expect(validatesInput(invalid)).toBe(false);
+      expect(validatesOutput(invalid)).toBe(false);
+      expect(input).toEqual(schema["~standard"].jsonSchema.input({ target: "draft-07" }));
+      expect(output).toEqual(schema["~standard"].jsonSchema.output({ target: "draft-07" }));
+    },
+  );
+
+  it("rejects mismatched stages and pipe-level validation", () => {
+    const mismatched = z4.object({ value: z4.any().pipe(z4.string()) });
+    const checked = z4.object({
+      value: z4.string().pipe(z4.string()).check(z4.minLength(2)),
+    });
+    for (const schema of [mismatched, checked]) {
+      expect(() => defineToolContract({ name: "uncertain", parameters: schema })).toThrow(/pipe/i);
+      expect(() =>
+        defineToolContract({ name: "uncertain", parameters: z4.object({}), returns: schema }),
+      ).toThrow(/pipe/i);
+    }
+  });
+
+  it("rejects a pipe when a primitive stage has an unrecognized definition field", () => {
+    const stage = z4.string();
+    Object.assign(stage._zod.def, { futureValidation: true });
+    const schema = z4.object({ value: stage.pipe(z4.string()) });
+    expect(() => defineToolContract({ name: "future-pipe", parameters: schema })).toThrow(/pipe/i);
+    expect(() =>
+      defineToolContract({ name: "future-pipe", parameters: z4.object({}), returns: schema }),
+    ).toThrow(/pipe/i);
+  });
+
   it("preserves native input and output conversion for non-pipe built-in checks", () => {
     const schema = z4.object({ value: z4.string().min(2) });
     const contract = defineToolContract({ name: "no-pipe", parameters: schema, returns: schema });
