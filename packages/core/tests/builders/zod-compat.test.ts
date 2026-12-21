@@ -3,10 +3,22 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { z as z4 } from "zod";
 import { z as z3copy } from "zod/v3";
 import { z as z3 } from "zod3";
+import { z as old4 } from "zod3/v4";
 import { z as z45 } from "zod45";
 import { defineToolContract } from "../../src/builders/index.js";
 
 describe("Zod compatibility", () => {
+  it.skip("converts schemas from Zod 3.25's converter-less v4 snapshot (architecture blocked)", () => {
+    const schema = old4.object({ value: old4.string() });
+    // @ts-expect-error converter-less Zod 4 is not yet accepted by the public type
+    const result = defineToolContract({ name: "old4", parameters: schema });
+    expect(result.tool.parameters).toBe(schema);
+    expect(result.requirement.expectedParameters).toMatchObject({
+      type: "object",
+      properties: { value: { type: "string" } },
+      required: ["value"],
+    });
+  });
   it("preserves a Zod 3 schema and represents input and output defaults independently", () => {
     const schema = z3.object({
       required: z3.string(),
@@ -36,6 +48,38 @@ describe("Zod compatibility", () => {
     expect(() => defineToolContract({ name: "example", parameters: schema })).toThrow(
       /refin|custom/i,
     );
+    const superChecked = z4.object({
+      value: z4.string().superRefine((value, ctx) => {
+        if (value !== "yes") ctx.addIssue({ code: "custom", message: "invalid" });
+      }),
+    });
+    expect(() => defineToolContract({ name: "example", parameters: superChecked })).toThrow(
+      /refin|custom/i,
+    );
+  });
+
+  it("rejects nested function-form Zod 4 checks for input and output", () => {
+    const checked = z4.string().check((ctx) => {
+      if (ctx.value !== "yes") ctx.issues.push({ code: "custom", input: ctx.value });
+    });
+    expect(checked.safeParse("no").success).toBe(false);
+    const nested = z4.object({ nested: z4.object({ value: checked }) });
+    expect(() => defineToolContract({ name: "checks", parameters: nested })).toThrow(
+      /custom|refin/i,
+    );
+    expect(() =>
+      defineToolContract({ name: "checks", parameters: z4.object({}), returns: nested }),
+    ).toThrow(/returns.*(?:custom|refin)/i);
+  });
+
+  it("rejects function-form checks from a second Zod 4 installation", () => {
+    const checked = z45.string().check((ctx) => {
+      if (ctx.value !== "yes") ctx.issues.push({ code: "custom", input: ctx.value });
+    });
+    expect(checked.safeParse("no").success).toBe(false);
+    expect(() =>
+      defineToolContract({ name: "old-check", parameters: z45.object({ value: checked }) }),
+    ).toThrow(/custom|refin/i);
   });
 
   it("inspects every property even when a Zod 4 object has a _zod field", () => {
@@ -76,6 +120,31 @@ describe("Zod compatibility", () => {
         returns: z4.object({ value: transform }),
       }),
     ).toThrow(/returns.*transform/i);
+  });
+
+  it("rejects nested pipes whose downstream validation would be omitted in either direction", () => {
+    const pipe = z4.string().pipe(z4.string().min(2));
+    expect(pipe.safeParse("x").success).toBe(false);
+    const nested = z4.object({ nested: z4.object({ value: pipe }) });
+    expect(() => defineToolContract({ name: "pipe", parameters: nested })).toThrow(/pipe/i);
+    expect(() =>
+      defineToolContract({ name: "pipe", parameters: z4.object({}), returns: nested }),
+    ).toThrow(/returns.*pipe/i);
+    const upstream = z4.object({ value: z4.string().min(2).pipe(z4.string()) });
+    expect(() =>
+      defineToolContract({ name: "pipe", parameters: z4.object({}), returns: upstream }),
+    ).toThrow(/returns.*pipe/i);
+  });
+
+  it("preserves native input and output conversion for non-pipe built-in checks", () => {
+    const schema = z4.object({ value: z4.string().min(2) });
+    const contract = defineToolContract({ name: "no-pipe", parameters: schema, returns: schema });
+    expect(contract.requirement.expectedParameters?.properties).toMatchObject({
+      value: { type: "string", minLength: 2 },
+    });
+    expect(contract.requirement.expectedReturns?.schema).toMatchObject({
+      properties: { value: { type: "string", minLength: 2 } },
+    });
   });
 
   it("converts arrays, nullable values and literals in nested Zod 3 schemas", () => {
@@ -231,6 +300,32 @@ describe("Zod compatibility", () => {
       expect(String(error)).toMatch(/broken/);
     }
   });
+
+  it.each(["input", "output"] as const)(
+    "does not disclose native conversion callback errors for %s",
+    (io) => {
+      const schema = z4.object({
+        value: z4.string().default(() => {
+          throw new Error("SECRET_PRIVATE");
+        }),
+      });
+      const build = () =>
+        io === "input"
+          ? defineToolContract({ name: "safe-name", parameters: schema })
+          : defineToolContract({ name: "safe-name", parameters: z4.object({}), returns: schema });
+      expect(build).toThrow();
+      try {
+        build();
+      } catch (error) {
+        const message = String(error);
+        expect(message).not.toContain("SECRET_PRIVATE");
+        expect(message).toContain("safe-name");
+        expect(message).toContain("zod");
+        expect(message).toContain(io);
+        expect(message).toContain(io === "input" ? "parameters" : "returns");
+      }
+    },
+  );
 
   it("matches accepted input and parsed output for defaults and stripped nested keys", () => {
     const schema = z3.object({

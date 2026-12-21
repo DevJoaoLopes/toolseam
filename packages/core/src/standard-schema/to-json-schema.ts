@@ -4,6 +4,8 @@ import { convertZod3, isZod3 } from "./zod3.js";
 
 export type ToJsonSchemaIo = "input" | "output";
 
+class ZodFidelityError extends Error {}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && (typeof value === "object" || typeof value === "function");
 }
@@ -62,7 +64,10 @@ export function toJsonSchema(schema: unknown, io: ToJsonSchemaIo): Result<Record
     }
     return { ok: true, data: schemaJson };
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message =
+      err instanceof ZodFidelityError
+        ? err.message
+        : "Conversion failed; use a supported schema or direct JSON Schema.";
     return {
       ok: false,
       errors: [
@@ -79,9 +84,21 @@ function rejectZod4Loss(schema: unknown, io: ToJsonSchemaIo): void {
     seen.add(value);
     if (isRecord(value._zod) && value._zod.traits instanceof Set && isRecord(value._zod.def)) {
       const def = value._zod.def;
+      if (
+        Array.isArray(def.checks) &&
+        def.checks.some(
+          (check: unknown) =>
+            isRecord(check) &&
+            isRecord(check._zod) &&
+            isRecord(check._zod.def) &&
+            check._zod.def.check === "custom",
+        )
+      ) {
+        throw new ZodFidelityError("Custom refinements cannot be represented faithfully.");
+      }
       if (io === "output" && def.type === "object") {
         if (isRecord(def.shape) && Object.hasOwn(def.shape, "__proto__")) {
-          throw new Error("Zod output cannot represent a declared __proto__ property.");
+          throw new ZodFidelityError("Zod output cannot represent a declared __proto__ property.");
         }
         if (
           isRecord(def.catchall) &&
@@ -89,28 +106,36 @@ function rejectZod4Loss(schema: unknown, io: ToJsonSchemaIo): void {
           isRecord(def.catchall._zod.def) &&
           def.catchall._zod.def.type !== "never"
         ) {
-          throw new Error(
+          throw new ZodFidelityError(
             "Zod passthrough or catchall output cannot faithfully represent __proto__ handling.",
           );
         }
       }
       if (def.coerce === true) {
-        throw new Error("Coercion cannot be represented faithfully.");
+        throw new ZodFidelityError("Coercion cannot be represented faithfully.");
       }
       if (def.format === "regex" && def.pattern instanceof RegExp && def.pattern.flags) {
-        throw new Error("Regular expression flags cannot be represented faithfully.");
+        throw new ZodFidelityError("Regular expression flags cannot be represented faithfully.");
       }
       if (def.type === "custom" || def.check === "custom") {
-        throw new Error("Custom refinements cannot be represented faithfully.");
+        throw new ZodFidelityError("Custom refinements cannot be represented faithfully.");
       }
       if (def.type === "transform" || def.check === "overwrite") {
-        throw new Error("Transforms cannot be represented faithfully.");
+        throw new ZodFidelityError("Transforms cannot be represented faithfully.");
       }
       if (def.type === "lazy") {
-        throw new Error("Lazy Zod schemas cannot be inspected for fidelity.");
+        throw new ZodFidelityError("Lazy Zod schemas cannot be inspected for fidelity.");
+      }
+      if (def.type === "date") {
+        throw new ZodFidelityError("Date cannot be represented in JSON Schema.");
       }
       for (const key of Object.keys(def)) {
         if (key !== "defaultValue") visit(def[key]);
+      }
+      if (def.type === "pipe") {
+        throw new ZodFidelityError(
+          "Zod pipes cannot be represented faithfully; use a supported schema or direct JSON Schema.",
+        );
       }
       return;
     }

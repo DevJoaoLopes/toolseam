@@ -344,7 +344,9 @@ describe("exportProviderManifestFromTools", () => {
         tools: { brokenStandard: { inputSchema: failingStandard } },
         ...meta,
       }),
-    ).rejects.toThrow(/inputSchema.*"brokenStandard".*Standard input exploded/);
+    ).rejects.toThrow(
+      /inputSchema.*"brokenStandard".*vendor: failing-standard, io: input.*Conversion failed/,
+    );
 
     const nonObjectStandard = {
       "~standard": {

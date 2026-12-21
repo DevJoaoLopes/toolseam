@@ -71,6 +71,22 @@ describe("toJsonSchema", () => {
     });
   });
 
+  it("does not expose callback error text from a non-Zod converter", () => {
+    const fail = () => {
+      throw new Error("SECRET_CONVERTER");
+    };
+    const schema = {
+      "~standard": { vendor: "other", jsonSchema: { input: fail, output: fail } },
+    };
+    const result = toJsonSchema(schema, "input");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.join(" ")).not.toContain("SECRET_CONVERTER");
+      expect(result.errors.join(" ")).toContain("vendor: other");
+      expect(result.errors.join(" ")).toContain("io: input");
+    }
+  });
+
   it("returns a clear error when the schema has no Standard JSON Schema converter", () => {
     const valibotSchema = v.object({ city: v.string() });
     expect(() => toJsonSchema(valibotSchema, "input")).not.toThrow();
