@@ -49,11 +49,23 @@ Keep `--no-install`: without it, if this package is not installed, `npx` fetches
 
 ## Generate the manifests
 
-- **Frontend:** `defineToolContract` (from `@toolseam/core/builders`) declares a tool once from a Zod 4 or other Standard JSON Schema; spread `tool` into CopilotKit and put `requirement` in `toolseam.consumer.json`.
+- **Frontend:** `defineToolContract` (from `@toolseam/core/builders`) declares a tool once from a supported Zod 3 or Zod 4 schema, or another Standard JSON Schema; spread `tool` into CopilotKit and put `requirement` in `toolseam.consumer.json`.
 - **Mastra backend:** `exportProviderManifest` from [`@toolseam/mastra`](https://www.npmjs.com/package/@toolseam/mastra).
 - **.NET or any other backend:** export the tools as JSON and run `toolseam manifest --from tools-json`; for what the frontend really sends, `toolseam manifest --from ag-ui`.
 
 For a complete walkthrough (Mastra or .NET backend, CopilotKit frontend, `toolseam check` in CI), see the [end-to-end guide](https://github.com/DevJoaoLopes/toolseam/blob/main/docs/guides/end-to-end.md).
+
+### Schema compatibility
+
+Zod is not a dependency or peer dependency of Toolseam. Projects that use direct JSON Schema, manifests, or another Standard JSON Schema implementation do not need Zod. For Zod consumers, the same builder preserves the original schema object and converts parameters as input and returns as output; no version-specific user code is needed.
+
+The tested versions are Zod 3.25.76 (including its converter-less `/v4` snapshot), the Zod 3 subpath in Zod 4.6.7, and Zod 4.5.4 and 4.6.7. Other converter-less Zod 4 snapshots and earlier versions are not promised. Multiple installations can coexist. Tested compatibility is not a security recommendation: versions before 4.6.6 are affected by [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
+
+The Zod 3 converter intentionally supports a limited JSON-value subset: objects (strip and strict; passthrough for input only), strings, numbers and booleans without checks or coercion, string enums, JSON primitive literals, arrays without length checks, nullable and optional values, and defaults (except a default wrapping an optional schema for output). Passthrough outputs and declared `__proto__` properties are rejected due to incompatible parsing and validation behavior. Unsupported nodes, checks, catchalls, effects, transforms and recursive schemas are rejected. Defaults affect requiredness; their values are not emitted as JSON Schema annotations. Default callbacks and other arbitrary user code cannot be proven equivalent or guaranteed to execute successfully by static inspection.
+
+For Zod 3.25.76's converter-less `/v4` snapshot, the owned fallback is narrower: plain string, number, boolean and null values, optional fields, and nested strip or strict objects. Defaults are supported for input only. All output defaults are rejected, including inside optional wrappers: this snapshot returns default values without validating them against the inner schema, and static inspection cannot safely distinguish literal values from arbitrary callbacks. Other nodes, catchalls, checks, coercion, transforms, recursion and unknown definition fields are rejected. Multiple versions may be used in the same contract; mixing schema nodes from different versions inside the same fallback schema is not supported.
+
+Zod 4 uses its native Standard JSON Schema conversion, with additional rejection of detected custom refinements (including function-form checks), transforms, coercion, regex flags, positioned `includes` checks, lazy schemas that cannot be safely inspected, declared `__proto__` keys, and output objects with passthrough or catchalls. A pipe is supported only when both stages are the same plain, unchecked string, number, boolean or null schema and the pipe itself has no checks; other pipes are rejected in both directions because native conversion can omit validation from one stage. This rejection is a behavior change for schemas previously converted with silent loss. Zod and JSON Schema have different expressive power; neither conversion success nor these checks prove universal equivalence or detect every arbitrary validation. Where a schema is rejected, use a supported schema or provide a direct JSON Schema through the existing manifest APIs. Some valid generated JSON Schema constructs, such as `anyOf` from nullable values, are not compared by Toolseam's compatibility engine and can yield an unknown result.
 
 ## Reference
 

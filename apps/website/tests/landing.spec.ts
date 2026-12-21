@@ -9,6 +9,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("your AI agent and UI");
     await expect(page.locator(".hero-example")).toContainText("FAIL · getOrder");
+    await expect(page.locator(".hero-example")).toContainText("requires total.");
     await expect(page.locator(".ecosystem img")).toHaveCount(5);
     for (const img of await page.locator(".ecosystem img").all()) {
       await expect
@@ -24,6 +25,33 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     await expect(page).toHaveURL(/\/docs\//);
   });
 }
+
+test("hero workbench toggles between drift exit 1 and sync exit 0", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+
+  const workbench = page.getByTestId("hero-workbench");
+  const output = page.getByTestId("workbench-output");
+
+  await expect(workbench).toHaveAttribute("data-mode", "drift");
+  await expect(output).toContainText("SEAM-RESULT-002");
+  await expect(workbench).toContainText('"amount"');
+
+  const outputBox = await output.boundingBox();
+  expect(outputBox).not.toBeNull();
+  if (outputBox) {
+    expect(outputBox.y + outputBox.height).toBeLessThanOrEqual(960);
+  }
+
+  await page.getByRole("button", { name: "In sync · exit 0" }).click();
+  await expect(workbench).toHaveAttribute("data-mode", "sync");
+  await expect(output).toContainText("Compatible contracts");
+  await expect(output).toContainText("exit 0");
+
+  await page.getByRole("button", { name: "Break contract · exit 1" }).click();
+  await expect(workbench).toHaveAttribute("data-mode", "drift");
+  await expect(output).toContainText("SEAM-RESULT-002");
+});
 
 test("scroll narrative reaches all states and reverses", async ({ page }) => {
   await page.goto("/");
@@ -67,13 +95,14 @@ test("reduced motion uses the static narrative", async ({ page }) => {
   await expect(page.locator(".animated-story")).toBeHidden();
 });
 
-test("without JavaScript the narrative and quickstart are readable", async ({
+test("without JavaScript the workbench, narrative, and quickstart are readable", async ({
   browser,
   baseURL,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   const page = await context.newPage();
   await page.goto("/");
+  await expect(page.getByTestId("workbench-output")).toContainText("SEAM-RESULT-002");
   await expect(page.locator(".static-story")).toBeVisible();
   await expect(page.locator(".static-story .story-scene")).toHaveCount(4);
   await page.goto("/docs/");
@@ -84,14 +113,17 @@ test("without JavaScript the narrative and quickstart are readable", async ({
   await context.close();
 });
 
-for (const path of ["/", "/docs/"]) {
-  test(`accessibility: ${path}`, async ({ page }) => {
-    await page.goto(path);
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    expect(results.violations).toEqual([]);
-  });
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const path of ["/", "/docs/"]) {
+    test(`accessibility (${colorScheme}): ${path}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
 }
 
 test("framework support grid lists available links and disabled soon frameworks", async ({
@@ -128,6 +160,7 @@ test("framework support grid lists available links and disabled soon frameworks"
     await expect(button).toHaveAttribute("type", "button");
     await expect(button).toContainText(name);
     await expect(button).toContainText("Soon");
+    await expect(button.locator("img")).toHaveCount(1);
   }
 
   for (const img of await grid.locator("img").all()) {

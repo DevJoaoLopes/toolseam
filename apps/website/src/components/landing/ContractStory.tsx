@@ -82,6 +82,10 @@ function Scene({ stage }: { stage: number }) {
   );
 }
 
+function stageFromProgress(progress: number) {
+  return Math.min(3, Math.floor(Math.max(0, progress) * 4));
+}
+
 export default function ContractStory() {
   const target = useRef<HTMLElement>(null);
   const [stage, setStage] = useState(0);
@@ -90,18 +94,34 @@ export default function ContractStory() {
   const { scrollYProgress } = useScroll({ target, offset: ["start start", "end end"] });
   const scaleX = useTransform(scrollYProgress, [0, 1], [0, 1]);
   const sceneScale = useTransform(scrollYProgress, [0, 0.3, 0.65, 1], [0.97, 1, 1, 0.97]);
-  useMotionValueEvent(scrollYProgress, "change", (progress) =>
-    setStage(Math.min(3, Math.floor(Math.max(0, progress) * 4))),
-  );
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    const next = stageFromProgress(progress);
+    setStage((prev) => (prev === next ? prev : next));
+  });
   useEffect(() => {
     const media = window.matchMedia(
       "(min-width: 768px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)",
     );
-    const sync = () => setEnhanced(media.matches);
+    const syncStage = () => {
+      const el = target.current;
+      if (!el) return;
+      const travel = el.offsetHeight - window.innerHeight;
+      const raw = travel > 0 ? -el.getBoundingClientRect().top / travel : scrollYProgress.get();
+      const next = stageFromProgress(raw);
+      setStage((prev) => (prev === next ? prev : next));
+    };
+    const sync = () => {
+      setEnhanced(media.matches);
+      syncStage();
+    };
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
+    window.addEventListener("scroll", syncStage, { passive: true });
+    return () => {
+      media.removeEventListener("change", sync);
+      window.removeEventListener("scroll", syncStage);
+    };
+  }, [scrollYProgress]);
   return (
     <section
       ref={target}
@@ -134,12 +154,13 @@ export default function ContractStory() {
       <div className="static-story shell">
         {chapters.map((chapter, i) => (
           <section key={chapter.label}>
-            <span className="eyebrow">{chapter.label}</span>
+            <span className="eyebrow eyebrow-plain">{chapter.label}</span>
             <h2>{chapter.title}</h2>
             <Scene stage={i} />
-            <p>
-              <strong>{chapter.status}</strong> · {chapter.detail}
-            </p>
+            <div className="story-result" data-stage={i}>
+              <strong>{chapter.status}</strong>
+              <span>{chapter.detail}</span>
+            </div>
           </section>
         ))}
       </div>

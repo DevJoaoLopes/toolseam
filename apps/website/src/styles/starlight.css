@@ -1,76 +1,129 @@
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
 
-/* Lock Starlight to the Toolseam dark brand palette from issue #87 across both
- * data-theme values so Starlight's inline theme script can never paint light. */
 :root,
 ::backdrop,
-:root[data-theme="light"],
-[data-theme="light"] ::backdrop {
+:root[data-theme="dark"],
+[data-theme="dark"] ::backdrop {
   color-scheme: dark;
 
-  --sl-font: "Inter", sans-serif;
-  --sl-font-mono: "SF Mono", SFMono-Regular, ui-monospace, monospace;
+  --sl-font: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --sl-font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --sl-color-white: #2fd6a1;
-  --sl-color-gray-1: #2fd6a1;
-  --sl-color-gray-2: #2fd6a1;
-  --sl-color-gray-3: #10b981;
-  --sl-color-gray-4: #10b981;
-  --sl-color-gray-5: color-mix(in srgb, #10b981 30%, #1a1a1a);
-  --sl-color-gray-6: #1a1a1a;
-  --sl-color-gray-7: #1a1a1a;
-  --sl-color-black: #101010;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #f5f5f5;
+  --sl-color-gray-2: #f5f5f5;
+  --sl-color-gray-3: #a1a1aa;
+  --sl-color-gray-4: #a1a1aa;
+  --sl-color-gray-5: #27293b;
+  --sl-color-gray-6: #1a1b26;
+  --sl-color-gray-7: #000000;
+  --sl-color-black: #000000;
 
-  --sl-color-accent-low: #1a1a1a;
-  --sl-color-accent: #00d992;
-  --sl-color-accent-high: #00d992;
+  --sl-color-accent-low: #1a1b26;
+  --sl-color-accent: #ffffff;
+  --sl-color-accent-high: #ffffff;
 
-  --sl-color-text: #2fd6a1;
-  --sl-color-text-accent: #00d992;
-  --sl-color-text-invert: #101010;
-  --sl-color-bg: #101010;
-  --sl-color-bg-nav: #1a1a1a;
-  --sl-color-bg-sidebar: #1a1a1a;
-  --sl-color-bg-inline-code: #1a1a1a;
-  --sl-color-bg-accent: #00d992;
-  --sl-color-hairline-light: color-mix(in srgb, #10b981 28%, #1a1a1a);
-  --sl-color-hairline: color-mix(in srgb, #10b981 22%, #1a1a1a);
-  --sl-color-hairline-shade: #101010;
-  --sl-color-backdrop-overlay: color-mix(in srgb, #101010 78%, transparent);
+  --sl-color-text: #f5f5f5;
+  --sl-color-text-accent: #ffffff;
+  --sl-color-text-invert: #000000;
+  --sl-color-bg: #000000;
+  --sl-color-bg-nav: #000000;
+  --sl-color-bg-sidebar: #1a1b26;
+  --sl-color-bg-inline-code: #1a1b26;
+  --sl-color-bg-accent: #ffffff;
+  --sl-color-hairline-light: #27293b;
+  --sl-color-hairline: #27293b;
+  --sl-color-hairline-shade: #000000;
+  --sl-color-backdrop-overlay: rgba(0, 0, 0, 0.78);
+
+  --ts-docs-border-strong: #6e6e6e;
+  --ts-docs-status-pass: #34d399;
+  --ts-docs-mark-bg: #27293b;
+  --ts-docs-mark-fg: #ffffff;
 }
 
-:root[data-theme="light"] #starlight__search {
-  --pagefind-ui-tag: #1a1a1a;
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+  color-scheme: light;
+
+  --sl-color-white: #000000;
+  --sl-color-gray-1: #1a1b26;
+  --sl-color-gray-2: #1a1b26;
+  --sl-color-gray-3: #6e6e6e;
+  --sl-color-gray-4: #6e6e6e;
+  --sl-color-gray-5: #e5e5e5;
+  --sl-color-gray-6: #f5f5f5;
+  --sl-color-gray-7: #ffffff;
+  --sl-color-black: #ffffff;
+
+  --sl-color-accent-low: #f5f5f5;
+  --sl-color-accent: #1a1b26;
+  --sl-color-accent-high: #000000;
+
+  --sl-color-text: #1a1b26;
+  --sl-color-text-accent: #000000;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg: #ffffff;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #f5f5f5;
+  --sl-color-bg-inline-code: #f5f5f5;
+  --sl-color-bg-accent: #000000;
+  --sl-color-hairline-light: #e5e5e5;
+  --sl-color-hairline: #e5e5e5;
+  --sl-color-hairline-shade: #d4d4d8;
+  --sl-color-backdrop-overlay: rgba(26, 27, 38, 0.52);
+
+  --ts-docs-border-strong: #6e6e6e;
+  --ts-docs-status-pass: #047857;
+  --ts-docs-mark-bg: #1a1b26;
+  --ts-docs-mark-fg: #ffffff;
 }
 
-/* Remove the header divider intended to separate social icons from ThemeSelect. */
-.right-group .social-icons::after {
-  display: none;
+#starlight__search {
+  --pagefind-ui-background: var(--sl-color-black);
+  --pagefind-ui-text: var(--sl-color-text);
+  --pagefind-ui-primary: var(--sl-color-white);
+  --pagefind-ui-border: var(--ts-docs-border-strong);
+  --pagefind-ui-tag: var(--sl-color-gray-6);
 }
 
-/* Keep focus outlines high-contrast and consistent with the landing page. */
+#starlight__search mark {
+  background-color: var(--ts-docs-mark-bg);
+  color: var(--ts-docs-mark-fg);
+  padding: 0 3px;
+  border-radius: 3px;
+}
+
+site-search button[data-open-modal],
+starlight-theme-select select {
+  border-color: var(--ts-docs-border-strong);
+}
+
 :focus-visible {
-  outline: 3px solid #00d992;
+  outline: 2px solid var(--sl-color-white);
   outline-offset: 3px;
 }
 
-/* Muted secondary prose and code typography inside Starlight content. */
+.expressive-code .copy button:focus-visible {
+  outline-color: var(--sl-color-white);
+}
+
 .sl-markdown-content code:not(pre code) {
-  background-color: #1a1a1a;
-  color: #2fd6a1;
-  border: 1px solid color-mix(in srgb, #10b981 24%, #1a1a1a);
+  background-color: var(--sl-color-bg-inline-code);
+  color: var(--sl-color-white);
+  border: 1px solid var(--sl-color-hairline-light);
   border-radius: 4px;
 }
 
-.sl-markdown-content a {
-  color: #00d992;
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-.sl-markdown-content a:hover {
-  color: #2fd6a1;
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  color: var(--sl-color-gray-3);
 }
 
 .sl-markdown-content table {
@@ -79,28 +132,32 @@
 }
 
 .sl-markdown-content th {
-  background-color: #1a1a1a;
-  color: #2fd6a1;
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+
+.sl-markdown-content th:first-child,
+.sl-markdown-content td:first-child {
+  padding-inline-start: 0.75rem;
 }
 
 .sl-markdown-content th,
 .sl-markdown-content td {
-  border-color: color-mix(in srgb, #10b981 28%, #1a1a1a);
+  border-color: var(--sl-color-hairline-light);
 }
 
 .sl-markdown-content td:first-child code {
   white-space: nowrap;
 }
 
-/* Custom code blocks used for machine-verified command snippets and Quickstart. */
 .code-block {
   margin: 1rem 0;
   padding: 1.25rem 1.5rem;
   overflow: auto;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, #10b981 28%, #1a1a1a);
-  background-color: #1a1a1a;
-  color: #2fd6a1;
+  border: 1px solid var(--sl-color-hairline-light);
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-text);
   font-family: var(--sl-font-mono);
   font-size: 0.85rem;
   line-height: 1.75;
@@ -114,7 +171,6 @@
   border: 0;
 }
 
-/* Interactive Quickstart tabs island styled strictly with brand tokens. */
 .docs-quickstart {
   margin: 1.5rem 0;
 }
@@ -133,8 +189,8 @@
   gap: 0.25rem;
   padding: 0.25rem;
   border-radius: 8px;
-  background-color: #1a1a1a;
-  border: 1px solid color-mix(in srgb, #10b981 28%, #1a1a1a);
+  background-color: var(--sl-color-gray-6);
+  border: 1px solid var(--ts-docs-border-strong);
 }
 
 .docs-quickstart [role="tab"] {
@@ -143,7 +199,7 @@
   border-radius: 6px;
   padding: 0.5rem 1rem;
   background: transparent;
-  color: #10b981;
+  color: var(--sl-color-gray-3);
   font-family: var(--sl-font);
   font-size: 0.875rem;
   font-weight: 500;
@@ -151,22 +207,22 @@
 }
 
 .docs-quickstart [role="tab"]:hover {
-  color: #2fd6a1;
+  color: var(--sl-color-white);
 }
 
 .docs-quickstart [role="tab"][data-state="active"] {
-  background-color: #101010;
-  color: #2fd6a1;
-  border-color: #00d992;
+  background-color: var(--sl-color-black);
+  color: var(--sl-color-white);
+  border-color: var(--sl-color-white);
 }
 
 .docs-quickstart .copy-button {
   appearance: none;
-  border: 1px solid #10b981;
+  border: 1px solid var(--ts-docs-border-strong);
   border-radius: 7px;
   padding: 0.5rem 0.875rem;
-  background-color: #1a1a1a;
-  color: #2fd6a1;
+  background-color: var(--sl-color-black);
+  color: var(--sl-color-white);
   font-family: var(--sl-font);
   font-size: 0.8rem;
   font-weight: 500;
@@ -174,8 +230,8 @@
 }
 
 .docs-quickstart .copy-button:hover {
-  border-color: #00d992;
-  color: #00d992;
+  background-color: var(--sl-color-gray-6);
+  border-color: var(--sl-color-white);
 }
 
 .docs-quickstart [role="tabpanel"] {
@@ -190,11 +246,11 @@
   display: block;
   min-height: 1.375rem;
   margin-top: 0.5rem;
-  color: #00d992;
+  color: var(--ts-docs-status-pass);
   font-size: 0.8rem;
+  font-weight: 500;
 }
 
-/* Manifest downloads and expandable JSON fixtures. */
 .manifest-downloads {
   display: flex;
   flex-wrap: wrap;
@@ -202,50 +258,62 @@
   margin: 1.25rem 0;
 }
 
-.docs-button {
+.docs-button,
+.sl-markdown-content a.docs-button {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 1rem;
   border-radius: 7px;
-  border: 1px solid #10b981;
-  background-color: #1a1a1a;
-  color: #2fd6a1;
+  border: 1px solid var(--ts-docs-border-strong);
+  background-color: var(--sl-color-black);
+  color: var(--sl-color-white);
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
 }
 
-.docs-button:hover {
-  border-color: #00d992;
-  color: #00d992;
+.docs-button:hover,
+.sl-markdown-content a.docs-button:hover {
+  background-color: var(--sl-color-gray-6);
+  border-color: var(--sl-color-white);
+  color: var(--sl-color-white);
 }
 
 .docs-details {
   margin: 0.875rem 0;
-  border: 1px solid color-mix(in srgb, #10b981 28%, #1a1a1a);
+  border: 1px solid var(--ts-docs-border-strong);
   border-radius: 10px;
-  background-color: #1a1a1a;
+  background-color: var(--sl-color-gray-6);
   overflow: hidden;
 }
 
 .docs-details summary {
   cursor: pointer;
   padding: 0.9rem 1.15rem;
-  color: #2fd6a1;
+  color: var(--sl-color-white);
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.docs-details summary:focus-visible {
+  outline-offset: -3px;
 }
 
 .docs-details .code-block {
   margin: 0;
   border: 0;
-  border-top: 1px solid color-mix(in srgb, #10b981 24%, #1a1a1a);
+  border-top: 1px solid var(--sl-color-hairline-light);
   border-radius: 0;
+}
+
+.docs-details .code-block:focus-visible {
+  outline: 2px solid var(--sl-color-white);
+  outline-offset: -3px;
 }
 
 .docs-release-indicator {
   margin: 1.5rem 0 0;
-  color: #10b981;
+  color: var(--sl-color-gray-3);
   font-size: 0.8rem;
 }
