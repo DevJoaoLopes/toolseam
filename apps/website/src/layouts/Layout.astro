@@ -9,6 +9,7 @@ import "../styles/landing.css";
 import "../styles/workbench.css";
 import "../styles/ecosystem.css";
 import "../styles/frameworks.css";
+import "../styles/positioning.css";
 import "../styles/story.css";
 import { releaseInfo } from "../lib/release-info";
 
@@ -65,6 +66,8 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
       <header class="site-header shell">
         <a class="wordmark" href="/" aria-label="Toolseam home"><Mark /><span>toolseam</span></a>
         <nav class="site-nav" aria-label="Main navigation">
+          <a class="nav-anchor" href="/#how-it-works">How it works</a>
+          <a class="nav-anchor" href="/#adapters">Adapters</a>
           <a href="/docs/">Docs</a>
           <a href="https://github.com/DevJoaoLopes/toolseam">
             GitHub <span aria-hidden="true">↗</span>
@@ -76,7 +79,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     <main id="main"><slot /></main>
     <footer class="site-footer shell">
       <a class="wordmark" href="/" aria-label="Toolseam home"><Mark /><span>toolseam</span></a>
-      <span>Small contracts. Better conversations.</span>
+      <span>Deterministic tool contracts for AI agents and UIs.</span>
       <p data-testid="release-version" class="release-indicator">
         {releaseInfo.experimental ? "Experimental beta" : "Version"}: {releaseInfo.version}
       </p>

@@ -1,8 +1,10 @@
 ---
+import CodeBridge from "../components/landing/CodeBridge";
 import ContractStory from "../components/landing/ContractStory";
 import Ecosystem from "../components/landing/Ecosystem.astro";
 import FrameworkGrid from "../components/landing/FrameworkGrid.astro";
 import HeroWorkbench from "../components/landing/HeroWorkbench";
+import WhyToolseam from "../components/landing/WhyToolseam.astro";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -14,30 +16,35 @@ import Layout from "../layouts/Layout.astro";
       Toolseam checks what your agent provides against what your UI needs to run a tool or render
       its result. Runs in CI with agents built in any language or framework.
     </p>
-    <div class="hero-example">
-      <code>FAIL · getOrder</code>
-      <span>
-        The backend renamed <code>total</code> to <code>amount</code>. The UI still requires{" "}
-        <code>total</code>.
-      </span>
-    </div>
     <div class="hero-actions">
       <a class="button" href="/docs/">Get started <span aria-hidden="true">↗</span></a>
       <a class="button secondary" href="https://github.com/DevJoaoLopes/toolseam">
         View on GitHub <span aria-hidden="true">↗</span>
       </a>
     </div>
+    <ul class="hero-guarantees" aria-label="Toolseam execution guarantees">
+      <li>Zero LLM calls</li>
+      <li>Deterministic in ms</li>
+      <li>Dev-only · zero runtime footprint</li>
+    </ul>
     <HeroWorkbench client:load />
     <p class="ecosystem-caption">
-      Mastra and Agent Framework reach your interface through AG&#8209;UI. Toolseam checks the two
-      manifests in CI.
+      First-class support for AG&#8209;UI, plus protocol-agnostic checks for any stack that exports
+      JSON tool schemas.
     </p>
     <Ecosystem />
-    <FrameworkGrid />
     <a class="scroll-cue" href="#contract-story">
-      SCROLL TO BREAK THE CONTRACT <span aria-hidden="true">↓</span>
+      HOW HTTP 200 BREAKS A UI SILENTLY <span aria-hidden="true">↓</span>
     </a>
   </section>
+
+  <CodeBridge client:load />
+
+  <div class="shell">
+    <FrameworkGrid />
+  </div>
+
+  <WhyToolseam />
 
   <section class="intro-band" id="contract-story">
     <div class="shell">
@@ -55,21 +62,27 @@ import Layout from "../layouts/Layout.astro";
       <h2>Two manifests.<br /><em>One check.</em></h2>
       <p>
         Describe what your agent provides and what your interface expects. Check the agreement
-        before you ship.
+        before you ship — pass <code>--format junit --output test-results/toolseam.xml</code> to publish
+        CI test reports.
       </p>
-      <a class="text-link" href="/docs/">Make your first contract ↗</a>
+      <div class="quickstart-links">
+        <a class="text-link" href="/docs/">Make your first contract ↗</a>
+        <a class="text-link" href="/docs/end-to-end/">Read the CI-verified E2E guide ↗</a>
+      </div>
     </div>
     <div class="terminal" data-stage-theme="dark">
       <div class="terminal-bar">
-        <span>toolseam / illustrative check</span>
+        <span>toolseam / CI contract check</span>
         <span class="terminal-status">exit 0</span>
       </div>
-      <pre><code><span class="terminal-cmd">$ toolseam check --provider … --consumer … --strict</span>
+      <pre
+        tabindex="0"><code><span class="terminal-cmd">$ npx --no-install toolseam check \
+  --provider toolseam.provider.json \
+  --consumer toolseam.consumer.json --strict</span>
 
-<span class="terminal-pass">  ✓ getOrder</span>
-<span class="terminal-muted">  Compatible contracts</span>
-
-<span class="terminal-muted">  exit 0</span></code></pre>
+<span class="terminal-pass">✔ Toolseam Check Passed: all tools compatible (context: "default")</span>
+<span class="terminal-muted">  Producer Build: backend-1042 | Consumer Build: frontend-1042</span>
+<span class="terminal-muted">  Summary: 2 tools checked, 0 diagnostics.</span></code></pre>
     </div>
   </section>
 </Layout>

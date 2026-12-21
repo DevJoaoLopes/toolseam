@@ -8,8 +8,8 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("your AI agent and UI");
-    await expect(page.locator(".hero-example")).toContainText("FAIL · getOrder");
-    await expect(page.locator(".hero-example")).toContainText("requires total.");
+    await expect(page.locator(".hero-guarantees")).toContainText("Zero LLM calls");
+    await expect(page.locator(".hero-guarantees")).toContainText("Deterministic in ms");
     await expect(page.locator(".ecosystem img")).toHaveCount(5);
     for (const img of await page.locator(".ecosystem img").all()) {
       await expect
@@ -26,16 +26,19 @@ for (const width of [360, 390, 768, 1024, 1440]) {
   });
 }
 
-test("hero workbench toggles between drift exit 1 and sync exit 0", async ({ page }) => {
+test("hero workbench switches across verified drift and sync scenarios above the fold", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/");
 
   const workbench = page.getByTestId("hero-workbench");
   const output = page.getByTestId("workbench-output");
 
-  await expect(workbench).toHaveAttribute("data-mode", "drift");
+  await expect(workbench).toHaveAttribute("data-mode", "result-drift");
   await expect(output).toContainText("SEAM-RESULT-002");
-  await expect(workbench).toContainText('"amount"');
+  await expect(workbench).toContainText('"required": ["id", "total"]');
+  await expect(workbench.locator(".workbench-code").first()).not.toContainText("//");
 
   const outputBox = await output.boundingBox();
   expect(outputBox).not.toBeNull();
@@ -43,13 +46,23 @@ test("hero workbench toggles between drift exit 1 and sync exit 0", async ({ pag
     expect(outputBox.y + outputBox.height).toBeLessThanOrEqual(960);
   }
 
-  await page.getByRole("button", { name: "In sync · exit 0" }).click();
-  await expect(workbench).toHaveAttribute("data-mode", "sync");
+  await page.getByRole("button", { name: "Approval drift" }).click();
+  await expect(workbench).toHaveAttribute("data-mode", "approval-drift");
+  await expect(output).toContainText("SEAM-APPROVAL-001");
+  await expect(workbench).toContainText('"expectedRequiresApproval": true');
+
+  await page.getByRole("button", { name: "Input enum" }).click();
+  await expect(workbench).toHaveAttribute("data-mode", "input-drift");
+  await expect(output).toContainText("SEAM-INPUT-002");
+  await expect(workbench).toContainText('"refunded"');
+
+  await page.getByRole("button", { name: "In sync" }).click();
+  await expect(workbench).toHaveAttribute("data-mode", "in-sync");
   await expect(output).toContainText("Compatible contracts");
   await expect(output).toContainText("exit 0");
 
-  await page.getByRole("button", { name: "Break contract · exit 1" }).click();
-  await expect(workbench).toHaveAttribute("data-mode", "drift");
+  await page.getByRole("button", { name: "Result drift" }).click();
+  await expect(workbench).toHaveAttribute("data-mode", "result-drift");
   await expect(output).toContainText("SEAM-RESULT-002");
 });
 
@@ -105,6 +118,8 @@ test("without JavaScript the workbench, narrative, and quickstart are readable",
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.getByTestId("workbench-output")).toContainText("SEAM-RESULT-002");
+  await expect(page.locator("#how-it-works")).toContainText("exportProviderManifest");
+  await expect(page.locator("#how-it-works")).toContainText("defineToolContract");
   await expect(page.locator(".static-story")).toBeVisible();
   await expect(page.locator(".static-story .story-scene")).toHaveCount(4);
   await page.goto("/docs/");
@@ -136,21 +151,44 @@ test("framework support grid lists available links and disabled soon frameworks"
   const grid = page.locator('section[aria-label="Framework support"]');
   await expect(grid).toBeVisible();
 
-  const availableNames = ["Mastra", "Microsoft Agent Framework"];
+  const availableFrameworks = [
+    {
+      name: "Mastra",
+      expectedHref: "/docs/adapters/mastra/",
+      expectedContent: "exportProviderManifest",
+    },
+    {
+      name: "Microsoft Agent Framework",
+      expectedHref: "/docs/adapters/maf-dotnet/",
+      expectedContent: "ToolsJsonExporter",
+    },
+  ];
   const soonNames = ["LangGraph", "Pydantic AI", "Google ADK", "OpenAI Agents SDK", "CrewAI"];
 
-  const links = grid.getByRole("link");
-  await expect(links).toHaveCount(availableNames.length);
-  for (const [index, name] of availableNames.entries()) {
+  const links = grid.locator("a.framework-card-available");
+  await expect(links).toHaveCount(availableFrameworks.length);
+  for (const [index, framework] of availableFrameworks.entries()) {
     const link = links.nth(index);
     await expect(link).toBeVisible();
-    await expect(link).toContainText(name);
+    await expect(link).toContainText(framework.name);
     const href = await link.getAttribute("href");
-    expect(href).toMatch(/^\/docs\//);
+    expect(href).toBe(framework.expectedHref);
     if (href) {
       const response = await page.request.get(href);
       expect(response.status()).toBe(200);
+      expect(await response.text()).toContain(framework.expectedContent);
     }
+  }
+
+  const anyStackLink = grid.locator(".framework-any-stack a");
+  await expect(anyStackLink).toBeVisible();
+  await expect(grid.locator(".framework-any-stack")).toContainText("repo-verified");
+  const anyStackHref = await anyStackLink.getAttribute("href");
+  expect(anyStackHref).toBe("/docs/adapters/ai-sdk-and-python/");
+  if (anyStackHref) {
+    const response = await page.request.get(anyStackHref);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain("tools-json");
   }
 
   const buttons = grid.getByRole("button");
@@ -184,4 +222,52 @@ test("framework support grid lists available links and disabled soon frameworks"
   if (ecosystemBox && gridBox) {
     expect(gridBox.y).toBeGreaterThanOrEqual(ecosystemBox.y + ecosystemBox.height);
   }
+});
+
+test("code bridge switches provider exporters and keeps consumer contract visible", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const section = page.locator('#how-it-works[aria-label="Generated from source code"]');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toBeVisible();
+  await expect(section).toContainText("exportProviderManifest");
+  await expect(section).toContainText("defineToolContract");
+  await expect(section).toContainText("useFrontendTool");
+  await expect(section).toContainText("protocolProfile");
+  await expect(section).toContainText("contextProfile");
+
+  await section.getByRole("tab", { name: "AI SDK" }).click();
+  await expect(section).toContainText("exportProviderManifestFromTools");
+  await expect(section).toContainText("repo-verified");
+
+  await section.getByRole("tab", { name: ".NET MAF" }).click();
+  await expect(section).toContainText("ToolsJsonExporter.Export");
+
+  await section.getByRole("tab", { name: "Python" }).click();
+  await expect(section).toContainText("export_tools_json_file");
+  await expect(section).toContainText("--producer-name");
+  await expect(section).toContainText("--build-id");
+  await expect(section).toContainText("defineToolContract");
+});
+
+test("why toolseam states CI guarantees, when not to use it, and real CLI output", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const why = page.locator('#why-toolseam[aria-label="Why Toolseam"]');
+  await expect(why).toBeVisible();
+  await expect(why).toContainText("InferUITools");
+  await expect(why).toContainText("ag-ui-validate");
+  await expect(why).toContainText("mcp-contracts");
+  await expect(why).toContainText("SEAM-SCHEMA-001");
+
+  const quickstart = page.locator("#quickstart");
+  await expect(quickstart.locator("pre")).toContainText("Toolseam Check Passed");
+  await expect(quickstart.locator("pre")).toContainText("--strict");
+  await expect(quickstart.locator("pre")).not.toContainText("--format junit");
+  await expect(quickstart).toContainText("--format junit");
+  await expect(quickstart).not.toContainText("…");
 });

@@ -234,6 +234,12 @@ img {
   }
 }
 
+@container (max-width: 640px) {
+  .nav-anchor {
+    display: none;
+  }
+}
+
 @container (max-width: 420px) {
   .shell {
     padding-inline: 16px;

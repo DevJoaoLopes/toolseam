@@ -17,7 +17,7 @@ interface SoonFramework {
 const availableFrameworks: readonly AvailableFramework[] = [
   {
     name: "Mastra",
-    href: "/docs/",
+    href: "/docs/adapters/mastra/",
     logo: "/mastra.svg",
     logoWidth: 34,
     logoHeight: 21,
@@ -25,7 +25,7 @@ const availableFrameworks: readonly AvailableFramework[] = [
   },
   {
     name: "Microsoft Agent Framework",
-    href: "/docs/",
+    href: "/docs/adapters/maf-dotnet/",
     logo: "/brands/maf.svg",
     logoWidth: 28,
     logoHeight: 28,
@@ -41,7 +41,7 @@ const soonFrameworks: readonly SoonFramework[] = [
 ];
 ---
 
-<section class="framework-support" aria-label="Framework support">
+<section class="framework-support" id="adapters" aria-label="Framework support">
   <div class="framework-support-header">
     <span class="eyebrow eyebrow-plain">FRAMEWORK SUPPORT</span>
     <h2>What runs today, and what comes next.</h2>
@@ -122,5 +122,13 @@ const soonFrameworks: readonly SoonFramework[] = [
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="framework-any-stack">
+    <span>Using AI SDK (Vercel / Cloudflare Agents), Python, or another stack?</span>
+    <a href="/docs/adapters/ai-sdk-and-python/">
+      Export via repo-verified <code>@toolseam/ai</code> or <code>tools-json</code>
+      <span aria-hidden="true">↗</span>
+    </a>
   </div>
 </section>

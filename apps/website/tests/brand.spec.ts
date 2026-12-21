@@ -26,6 +26,7 @@ test("landing theme toggle persists via starlight-theme and syncs into /docs/", 
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
+  await expect(page.locator("header astro-island")).not.toHaveAttribute("ssr", "");
 
   await page.getByRole("button", { name: "Dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -36,6 +37,7 @@ test("landing theme toggle persists via starlight-theme and syncs into /docs/", 
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
 
   await page.goto("/");
+  await expect(page.locator("header astro-island")).not.toHaveAttribute("ssr", "");
   await page.getByRole("button", { name: "Light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await page.evaluate(() => window.localStorage.getItem("starlight-theme"))).toBe("light");
@@ -53,7 +55,7 @@ test("landing uses Geist Variable and JetBrains Mono Variable without loading So
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toContainText("your AI agent and UI");
   await expect(heading.locator("em")).toHaveCSS("font-family", /Geist Variable/i);
-  await expect(page.locator(".hero-example > code")).toHaveCSS(
+  await expect(page.getByTestId("workbench-output").locator("code")).toHaveCSS(
     "font-family",
     /JetBrains Mono Variable/i,
   );

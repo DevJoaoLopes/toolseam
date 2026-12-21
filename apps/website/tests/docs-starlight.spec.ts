@@ -16,7 +16,30 @@ test("docs at /docs/ uses Starlight sidebar, search, Install heading, and theme 
   const sidebarPane = sidebarNav.locator("#starlight__sidebar");
   await expect(sidebarPane).toBeVisible();
   await expect(sidebarPane.getByRole("link", { name: "Quickstart" })).toBeVisible();
+  await expect(sidebarPane.getByRole("link", { name: "End-to-End Guide" })).toBeVisible();
+  await expect(sidebarPane.getByRole("link", { name: "Mastra" })).toBeVisible();
+  await expect(
+    sidebarPane.getByRole("link", { name: "Microsoft Agent Framework (.NET)" }),
+  ).toBeVisible();
+  await expect(
+    sidebarPane.getByRole("link", { name: "AI SDK, Python & tools-json" }),
+  ).toBeVisible();
+  await expect(sidebarPane.getByRole("link", { name: "Guarantees & Limits" })).toBeVisible();
   await expect(sidebarPane.getByRole("link", { name: "Diagnostic codes" })).toBeVisible();
+
+  for (const id of [
+    "quickstart-install",
+    "quickstart-check",
+    "docs-check",
+    "docs-dlx",
+    "docs-script",
+    "docs-ci",
+  ]) {
+    await expect(page.locator(`code[data-doc-command="${id}"]`)).toHaveCount(1);
+  }
+  if (process.env.PUBLIC_TOOLSEAM_VERSION) {
+    await expect(page.locator('code[data-doc-command="docs-install"]')).toHaveCount(1);
+  }
 
   const searchTrigger = page.locator("site-search button[data-open-modal]");
   await expect(searchTrigger).toBeVisible();
@@ -174,7 +197,7 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   const entryResponse = await request.get("/pagefind/pagefind-entry.json");
   expect(entryResponse.status()).toBe(200);
   const entry = await entryResponse.json();
-  expect(entry.languages.en.page_count).toBe(2);
+  expect(entry.languages.en.page_count).toBe(7);
 
   await page.goto("/docs/");
 
@@ -204,7 +227,7 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   expect(unquotedHrefs.every((href) => href.startsWith("/docs/"))).toBe(true);
   expect(unquotedHrefs.some((href) => href === "/" || href === "/index.html")).toBe(false);
 
-  await searchInput.fill("Small contracts. Better conversations.");
+  await searchInput.fill('"Deterministic tool contracts for AI agents and UIs."');
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /No results|0 results/i,
   );
@@ -222,6 +245,24 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   expect(hrefs.length).toBeGreaterThan(0);
   expect(hrefs.every((href) => href.startsWith("/docs/"))).toBe(true);
   expect(hrefs.some((href) => href === "/" || href === "/index.html")).toBe(false);
+
+  await searchInput.fill("ToolsJsonExporter");
+  await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
+    /ToolsJsonExporter/,
+  );
+  const mafHrefs = await page
+    .locator("#starlight__search .pagefind-ui__result-link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") || ""));
+  expect(mafHrefs.some((href) => href.includes("/docs/adapters/maf-dotnet/"))).toBe(true);
+
+  await searchInput.fill("exportProviderManifestFromTools");
+  await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
+    /exportProviderManifestFromTools/,
+  );
+  const aiHrefs = await page
+    .locator("#starlight__search .pagefind-ui__result-link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") || ""));
+  expect(aiHrefs.some((href) => href.includes("/docs/adapters/ai-sdk-and-python/"))).toBe(true);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -260,7 +301,41 @@ for (const colorScheme of ["light", "dark"] as const) {
       .analyze();
     expect(results.violations).toEqual([]);
   });
+
+  for (const route of [
+    "/docs/end-to-end/",
+    "/docs/adapters/mastra/",
+    "/docs/adapters/maf-dotnet/",
+    "/docs/adapters/ai-sdk-and-python/",
+    "/docs/guarantees-and-limits/",
+  ]) {
+    test(`docs route ${route} renders cleanly and passes Axe (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
 }
+
+test("end-to-end guide creates toolseam.consumer.frontend.json before wire check", async ({
+  page,
+}) => {
+  await page.goto("/docs/end-to-end/");
+  const main = page.locator("main");
+  await expect(main).toContainText("expectedReturns");
+  const text = (await main.textContent()) ?? "";
+  const frontendConsumerIdx = text.indexOf("toolseam.consumer.frontend.json");
+  const wireCheckIdx = text.indexOf("--provider toolseam.wire.json");
+  expect(frontendConsumerIdx).toBeGreaterThan(-1);
+  expect(wireCheckIdx).toBeGreaterThan(frontendConsumerIdx);
+});
 
 test("landing at / remains the custom landing page and not Starlight", async ({ page }) => {
   await page.goto("/");

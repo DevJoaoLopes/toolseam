@@ -151,10 +151,10 @@
 
 .workbench-code {
   margin: 0;
-  padding: 12px 0;
+  padding: 10px 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.65;
+  font-size: 12px;
+  line-height: 1.55;
   color: #f5f5f5;
   overflow-x: auto;
 }
@@ -247,17 +247,17 @@
   }
 }
 
-@container (max-width: 560px) {
+@container (max-width: 640px) {
   .workbench-toggle {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     border-radius: var(--radius-lg);
   }
 
   .workbench-toggle-btn {
     padding: 7px 6px;
-    font-size: 10.5px;
+    font-size: 11px;
     text-align: center;
     border-radius: var(--radius-md);
   }
