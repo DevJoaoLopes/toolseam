@@ -20,11 +20,13 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const guidePath = path.join(root, "docs/guides/end-to-end.md");
 
 // The guide is the test input. Every fenced block carries one marker in its info string:
-//   file=<path>   written into the project (with `copilotkit`, into the CopilotKit project instead)
-//   run           executed in the project, in order (`expect-exit=N`, `seed=<dest>:<repo path>`)
+//   file=<path>   written into the project (with `copilotkit`, into the CopilotKit project;
+//                 with `workspace`, into the pnpm workspace project)
+//   run           executed in the project, in order (`expect-exit=N`, `seed=<dest>:<repo path>`,
+//                 `workspace`)
 //   setup         executed in a checkout of this repository
-//   merge=<file>  a JSON fragment merged into a project file
-//   output        lines that must appear in the output of the previous `run` block
+//   merge=<file>  a JSON fragment merged into a project file (with `workspace`, in the workspace)
+//   output        lines that must appear in the output of the previous `run` block (`workspace`)
 //   notest        not executed; the guide says why
 function parseGuide(markdown) {
   const blocks = [];
@@ -45,7 +47,7 @@ function parseGuide(markdown) {
 const MARKERS = ["file", "run", "setup", "merge", "output", "notest"];
 
 function sh(script, options) {
-  const { GIT_SHA: _ignored, ...inherited } = process.env;
+  const { GIT_SHA: _ignored, MODEL_API_KEY: _ignoredApiKey, ...inherited } = process.env;
   return spawnSync("bash", ["-e", "-o", "pipefail", "-c", script], {
     encoding: "utf8",
     timeout: 300000,
@@ -76,12 +78,14 @@ describe("end-to-end guide (docs/guides/end-to-end.md)", () => {
   const blocks = parseGuide(readFileSync(guidePath, "utf8"));
   let packDir;
   let project;
+  let workspaceProject;
   let copilotkitProject;
   let checkoutRoot;
 
   before(() => {
     project = mkdtempSync(path.join(os.tmpdir(), "toolseam-guide-project-"));
     packDir = path.join(project, "vendor", "toolseam");
+    workspaceProject = mkdtempSync(path.join(os.tmpdir(), "toolseam-guide-workspace-"));
     copilotkitProject = mkdtempSync(path.join(os.tmpdir(), "toolseam-guide-copilotkit-"));
     writeFileSync(
       path.join(project, "package.json"),
@@ -90,7 +94,7 @@ describe("end-to-end guide (docs/guides/end-to-end.md)", () => {
   });
 
   after(() => {
-    for (const dir of [project, copilotkitProject, checkoutRoot]) {
+    for (const dir of [project, workspaceProject, copilotkitProject, checkoutRoot]) {
       if (process.env.TOOLSEAM_GUIDE_KEEP === "1") console.log(`kept ${dir}`);
       else if (dir) rmSync(dir, { recursive: true, force: true });
     }
@@ -113,6 +117,11 @@ describe("end-to-end guide (docs/guides/end-to-end.md)", () => {
         previous && "run" in previous.attrs,
         `output block #${block.index} has no run block before it`,
       );
+      assert.equal(
+        Boolean(block.attrs.workspace),
+        Boolean(previous.attrs.workspace),
+        `output block #${block.index} workspace scope must match its run block`,
+      );
     }
   });
 
@@ -124,7 +133,7 @@ describe("end-to-end guide (docs/guides/end-to-end.md)", () => {
       const where = `block #${block.index} (${block.lang})`;
       const { attrs } = block;
 
-      if ("copilotkit" in attrs) continue;
+      if ("copilotkit" in attrs || "workspace" in attrs) continue;
       if ("file" in attrs) {
         writeProjectFile(project, attrs.file, block.code);
       } else if ("merge" in attrs) {
@@ -205,6 +214,113 @@ describe("end-to-end guide (docs/guides/end-to-end.md)", () => {
     assert.equal(check.status, 0, `test:contracts failed:\n${check.stdout}\n${check.stderr}`);
   });
 
+  test("the pnpm workspace recipe runs in a clean pnpm workspace", () => {
+    const workspaceBlocks = blocks.filter(
+      (block) => "workspace" in block.attrs && !("copilotkit" in block.attrs),
+    );
+    assert.ok(workspaceBlocks.length > 0, "the guide has no workspace blocks");
+
+    cpSync(packDir, path.join(workspaceProject, "vendor", "toolseam"), { recursive: true });
+    let previousOutput = "";
+
+    for (const block of workspaceBlocks) {
+      const where = `workspace block #${block.index} (${block.lang})`;
+      const { attrs } = block;
+
+      if ("file" in attrs) {
+        writeProjectFile(workspaceProject, attrs.file, block.code);
+      } else if ("merge" in attrs) {
+        const file = path.join(workspaceProject, attrs.merge);
+        const merged = mergeJson(JSON.parse(readFileSync(file, "utf8")), JSON.parse(block.code));
+        writeFileSync(file, `${JSON.stringify(merged, null, 2)}\n`);
+      } else if ("run" in attrs) {
+        const expected = Number(attrs["expect-exit"] ?? 0);
+        const result = sh(block.code, { cwd: workspaceProject, env: {} });
+        previousOutput = `${result.stdout}\n${result.stderr}`;
+        assert.equal(
+          result.status,
+          expected,
+          `${where} exit ${result.status}, expected ${expected}:\n${previousOutput}`,
+        );
+      } else if ("output" in attrs) {
+        for (const line of block.code
+          .split("\n")
+          .map((item) => item.trim())
+          .filter(Boolean)) {
+          assert.ok(
+            previousOutput.includes(line),
+            `${where}: expected output line not found: ${line}\n--- actual ---\n${previousOutput}`,
+          );
+        }
+      }
+    }
+
+    for (const generated of [
+      "apps/agent/toolseam.provider.json",
+      "apps/web/toolseam.consumer.json",
+    ]) {
+      assert.ok(
+        existsSync(path.join(workspaceProject, generated)),
+        `${generated} was not generated`,
+      );
+    }
+
+    const consumer = JSON.parse(
+      readFileSync(path.join(workspaceProject, "apps/web/toolseam.consumer.json"), "utf8"),
+    );
+    const weatherReq = consumer.requires.find((item) => item.toolName === "getWeather");
+    assert.ok(weatherReq, "workspace consumer manifest must declare getWeather");
+    assert.equal(weatherReq.executionSide, "backend");
+    assert.ok(
+      weatherReq.expectedReturns?.schema?.required?.includes("temperature"),
+      "workspace backend-rendered tool must declare required temperature return field",
+    );
+
+    const webPkg = JSON.parse(
+      readFileSync(path.join(workspaceProject, "apps/web/package.json"), "utf8"),
+    );
+    assert.equal(
+      webPkg.dependencies?.react ?? webPkg.devDependencies?.react,
+      undefined,
+      "apps/web consumer generator must not require React installed in Node",
+    );
+
+    const lockfile = YAML.parse(
+      readFileSync(path.join(workspaceProject, "pnpm-lock.yaml"), "utf8"),
+    );
+    const toolseamPackageKeys = Object.keys(lockfile.packages ?? {}).filter((key) =>
+      key.startsWith("@toolseam/"),
+    );
+    assert.ok(
+      toolseamPackageKeys.some((key) =>
+        /^@toolseam\/core@file:(?:\.\/)?vendor\/toolseam\/toolseam-core-/.test(key),
+      ),
+      `expected local @toolseam/core tarball in pnpm-lock.yaml, got: ${toolseamPackageKeys.join(", ")}`,
+    );
+    assert.ok(
+      toolseamPackageKeys.some((key) =>
+        /^@toolseam\/mastra@file:(?:\.\/)?vendor\/toolseam\/toolseam-mastra-/.test(key),
+      ),
+      `expected local @toolseam/mastra tarball in pnpm-lock.yaml, got: ${toolseamPackageKeys.join(", ")}`,
+    );
+    assert.deepEqual(
+      toolseamPackageKeys.filter((key) => !key.includes("@file:")),
+      [],
+      "pnpm-lock.yaml must not resolve @toolseam/* from the npm registry",
+    );
+
+    const runtimeImport = sh("pnpm --filter @example/agent exec tsx src/runtime.ts", {
+      cwd: workspaceProject,
+      env: {},
+    });
+    assert.notEqual(
+      runtimeImport.status,
+      0,
+      "apps/agent/src/runtime.ts must fail without MODEL_API_KEY so separation from tools.ts is proven",
+    );
+    assert.match(`${runtimeImport.stdout}\n${runtimeImport.stderr}`, /MODEL_API_KEY/);
+  });
+
   test(
     "the CopilotKit snippet type-checks against @copilotkit/react-core",
     { skip: process.env.TOOLSEAM_GUIDE_SKIP_COPILOTKIT === "1" },
@@ -229,14 +345,24 @@ describe("end-to-end guide (docs/guides/end-to-end.md)", () => {
       );
       assert.equal(install.status, 0, install.stderr);
 
-      for (const block of blocks.filter((item) => item.attrs.file && "copilotkit" in item.attrs)) {
+      const copilotkitBlocks = blocks.filter(
+        (item) => item.attrs.file && "copilotkit" in item.attrs,
+      );
+      assert.ok(
+        copilotkitBlocks.length >= 2,
+        "expected single-app and workspace CopilotKit blocks",
+      );
+      for (const block of copilotkitBlocks) {
         writeProjectFile(copilotkitProject, block.attrs.file, block.code);
       }
-      const frontend = blocks.find((item) => item.attrs.file === "src/frontend-tools.ts");
-      assert.ok(frontend);
-      writeProjectFile(copilotkitProject, frontend.attrs.file, frontend.code);
+      for (const contractFile of ["src/frontend-tools.ts", "apps/web/src/tool-contracts.ts"]) {
+        const contractBlock = blocks.find((item) => item.attrs.file === contractFile);
+        assert.ok(contractBlock, `missing contract block ${contractFile}`);
+        writeProjectFile(copilotkitProject, contractBlock.attrs.file, contractBlock.code);
+      }
       const tsconfig = JSON.parse(blocks.find((item) => item.attrs.file === "tsconfig.json").code);
       tsconfig.compilerOptions.jsx = "react-jsx";
+      tsconfig.include = ["src", "apps/web/src"];
       writeProjectFile(copilotkitProject, "tsconfig.json", JSON.stringify(tsconfig));
 
       const result = sh("npx --no-install tsc --noEmit", { cwd: copilotkitProject, env: {} });
