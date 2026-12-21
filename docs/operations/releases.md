@@ -56,7 +56,7 @@ The website deployment pipeline (`apps/website`) requires a verified `publicatio
 ```
 
 This gate guarantees:
-1. **Zero Phantom Releases**: The documentation website never advertises or links to a version that consumers cannot actually install via `npm i @toolseam/core`.
+1. **Zero Phantom Releases**: The documentation website never advertises or links to a version that consumers cannot actually install via `npm i @toolseam/core@<VERSION>`.
 2. **Race Condition Prevention**: Prevents website production promotions from finishing before npm finishes CDN replication.
 3. **Cryptographic Integrity**: Proves that the exact bytes published to npm match the audited build from the tagged Git commit.
 
@@ -167,7 +167,8 @@ sequenceDiagram
    npm dist-tag ls @toolseam/core
    npm dist-tag ls @toolseam/mastra
    ```
-   Both hashes must match `publication-pending.json`, and both packages should show only `next: 1.0.0-beta.1`. For an affected package, restore `next` with `npm dist-tag add <PACKAGE>@1.0.0-beta.1 next` if needed, then remove `latest` with `npm dist-tag rm <PACKAGE> latest` if it points to the beta. Check the tags again.
+   Both hashes must match `publication-pending.json`, and `next` must point to `1.0.0-beta.1` for both packages. npm may also assign `latest` to the first published version despite `--tag next` ([npm/cli#8490](https://github.com/npm/cli/issues/8490)). Record that tag if present and leave it in place. The bootstrap is still a prerelease.
+
    If publication stopped after core succeeded, verify its registry integrity and publish the missing mastra tarball only.
 
 > [!NOTE]
@@ -218,12 +219,12 @@ Trusted publishing needs npm CLI 11.5.1 or later and Node 22.14.0 or later; the 
 ### Phase 7: Prove Recurring OIDC Automation with `1.0.0-beta.2`
 
 1. Before Phase 5, merge a genuine improvement or bugfix with a Conventional Commit such as `fix(core): ...`. Confirm the release bot opens a Release PR for `1.0.0-beta.2` and review its changes and checks.
-2. After Phase 6, squash-merge the reviewed Release PR in time for both OIDC publishes within 2 days of Phase 5.
+2. After Phase 6, record both packages' `latest` values with `npm dist-tag ls`. Then squash-merge the reviewed Release PR in time for both OIDC publishes within 2 days of Phase 5.
 3. `release.yml` executes autonomously:
    - Detects absent version in registry (`404 Not Found`).
    - Publishes core, then mastra, directly to npm with `--access public --tag next` via OIDC (`id-token: write`). This first OIDC publish validates both trusted publishers.
    - Verifies publication and produces `publication.json`.
-4. Confirm both npm versions have provenance attestations (`npm view @toolseam/core@1.0.0-beta.2 dist.attestations --json` and the equivalent command for `@toolseam/mastra`).
+4. Confirm both npm versions have provenance attestations (`npm view @toolseam/core@1.0.0-beta.2 dist.attestations --json` and the equivalent command for `@toolseam/mastra`). For both packages, confirm `next` advanced to `1.0.0-beta.2` and `latest` is unchanged.
 
 ---
 
@@ -266,6 +267,10 @@ The release pipeline automatically routes package channels based on version form
 | --- | --- | --- | --- |
 | `1.0.0-beta.X` | Prerelease | `next` | `prerelease: true` |
 | `1.0.0` (and later stable) | Stable | `latest` | `prerelease: false` |
+
+The table describes the tag requested at publish time. After the first publication, beta releases advance `next` and must leave `latest` unchanged. Only a separately approved stable release may intentionally move `latest`.
+
+Installation instructions should pin both packages to exact, verified npm versions. Users who want the current beta can select `@toolseam/core@next` and `@toolseam/mastra@next` explicitly. An unqualified install uses npm's default `latest` tag, which may still point to the bootstrap beta until stable promotion.
 
 ---
 

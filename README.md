@@ -60,24 +60,13 @@ For field mappings, failure behavior, and conformance checks when writing an exp
 
 ### 1. Install
 
-> [!NOTE]
-> `@toolseam/core` is not on npm yet. The commands in this Quickstart are for the first release. Until then, build the package from this repository and install the tarball:
->
-> ```bash
-> git clone https://github.com/DevJoaoLopes/toolseam.git
-> cd toolseam
-> pnpm install --frozen-lockfile
-> pnpm build:core
-> npm pack --pack-destination .. ./packages/core
-> cd ../your-project
-> npm install --save-dev ../toolseam-core-*.tgz
-> ```
-
-Install the core package in your project as a development dependency:
+Install the published beta of `@toolseam/core` as an exact development dependency:
 
 ```bash
 npm install --save-dev --save-exact @toolseam/core@1.0.0-beta.1
 ```
+
+`1.0.0-beta.1` is a prerelease. Use the exact version for this Quickstart, or choose `@toolseam/core@next` to try the current beta. npm can assign `latest` on a package's first publish even when that version is a prerelease, so use an explicit version or tag.
 
 ### 2. Add Script and Check
 
