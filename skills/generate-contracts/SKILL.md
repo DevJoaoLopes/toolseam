@@ -17,7 +17,9 @@ For a full executable walkthrough (single-package and `pnpm` monorepo), see [`do
 
 ## 2. Installation and `pnpm` Workspace Placement
 
-Pin published beta installs to exact `1.0.0-beta.1` (or explicitly select `@next`) instead of relying on npm's `latest` tag.
+Use the exact Toolseam version specified in the caller's setup prompt or request for **both** packages. Preserve an existing exact pin unless the caller asks to change it. If there is no requested or installed version, resolve the published `next` tag for each required package and pin the same exact version; if the tags disagree, ask which released version to use rather than mixing versions. Do not use npm's implicit `latest` tag.
+
+Set `TOOLSEAM_VERSION` to that exact version before running the commands below. The end-to-end guide may show commands for a specific published beta; use its placement and workflow, not its example version.
 
 In a `pnpm` workspace (for example, `apps/agent` named `@example/agent` and `apps/web` named `@example/web`), install each package where it is used:
 
@@ -26,12 +28,12 @@ In a `pnpm` workspace (for example, `apps/agent` named `@example/agent` and `app
 - **Frontend package (`apps/web`):** `@toolseam/core` for `@toolseam/core/builders` (`defineToolContract`, `createConsumerExpectations`) to export `apps/web/toolseam.consumer.json`.
 
 ```bash
-pnpm add --workspace-root --save-dev --save-exact @toolseam/core@1.0.0-beta.1
-pnpm --filter @example/agent add --save-dev --save-exact @toolseam/mastra@1.0.0-beta.1
-pnpm --filter @example/web add --save-dev --save-exact @toolseam/core@1.0.0-beta.1
+pnpm add --workspace-root --save-dev --save-exact "@toolseam/core@${TOOLSEAM_VERSION}"
+pnpm --filter @example/agent add --save-dev --save-exact "@toolseam/mastra@${TOOLSEAM_VERSION}"
+pnpm --filter @example/web add --save-dev --save-exact "@toolseam/core@${TOOLSEAM_VERSION}"
 ```
 
-**Schema library note:** Published `@toolseam/core@1.0.0-beta.1` on npm supports Zod 4 and other Standard JSON Schema libraries. Bounded Zod 3 and converter-less `3.25.76/v4` support exists in `@toolseam/core` on `main` (not yet included in `1.0.0-beta.1` on npm); see [`packages/core/README.md`](../../packages/core/README.md#schema-compatibility) for tested versions and limits.
+**Schema library note:** Published `@toolseam/core@1.0.0-beta.1` on npm supports Zod 4 and other Standard JSON Schema libraries. Bounded Zod 3 and converter-less `3.25.76/v4` support were added after beta.1, for the beta.2 line; see [`packages/core/README.md`](../../packages/core/README.md#schema-compatibility) for tested versions and limits.
 
 ## 3. Provider Manifest (Backend)
 
