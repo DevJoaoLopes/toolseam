@@ -149,21 +149,43 @@ test("framework support grid lists available links and disabled soon frameworks"
   const grid = page.locator('section[aria-label="Framework support"]');
   await expect(grid).toBeVisible();
 
-  const availableNames = ["Mastra", "Microsoft Agent Framework"];
+  const availableFrameworks = [
+    {
+      name: "Mastra",
+      expectedHref: "/docs/adapters/mastra/",
+      expectedContent: "exportProviderManifest",
+    },
+    {
+      name: "Microsoft Agent Framework",
+      expectedHref: "/docs/adapters/maf-dotnet/",
+      expectedContent: "ToolsJsonExporter",
+    },
+  ];
   const soonNames = ["LangGraph", "Pydantic AI", "Google ADK", "OpenAI Agents SDK", "CrewAI"];
 
-  const links = grid.getByRole("link");
-  await expect(links).toHaveCount(availableNames.length);
-  for (const [index, name] of availableNames.entries()) {
+  const links = grid.locator("a.framework-card-available");
+  await expect(links).toHaveCount(availableFrameworks.length);
+  for (const [index, framework] of availableFrameworks.entries()) {
     const link = links.nth(index);
     await expect(link).toBeVisible();
-    await expect(link).toContainText(name);
+    await expect(link).toContainText(framework.name);
     const href = await link.getAttribute("href");
-    expect(href).toMatch(/^\/docs\//);
+    expect(href).toBe(framework.expectedHref);
     if (href) {
       const response = await page.request.get(href);
       expect(response.status()).toBe(200);
+      expect(await response.text()).toContain(framework.expectedContent);
     }
+  }
+
+  const anyStackLink = grid.locator(".framework-any-stack a");
+  await expect(anyStackLink).toBeVisible();
+  const anyStackHref = await anyStackLink.getAttribute("href");
+  expect(anyStackHref).toBe("/docs/adapters/ai-sdk-and-python/");
+  if (anyStackHref) {
+    const response = await page.request.get(anyStackHref);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain("tools-json");
   }
 
   const buttons = grid.getByRole("button");
