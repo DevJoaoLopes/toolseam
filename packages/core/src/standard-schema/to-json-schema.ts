@@ -1,6 +1,7 @@
 import type { StandardJSONSchemaV1 } from "@standard-schema/spec";
 import type { Result } from "../contracts/types.js";
 import { convertZod3, isZod3 } from "./zod3.js";
+import { LegacyZodError, convertLegacyZod4, isLegacyZod4 } from "./zod4-legacy.js";
 
 export type ToJsonSchemaIo = "input" | "output";
 
@@ -61,6 +62,17 @@ function getConverter(
 export function toJsonSchema(schema: unknown, io: ToJsonSchemaIo): Result<Record<string, unknown>> {
   const converter = getConverter(schema);
   if (!converter) {
+    if (isLegacyZod4(schema)) {
+      try {
+        return { ok: true, data: convertLegacyZod4(schema, io) };
+      } catch (err) {
+        const message = err instanceof LegacyZodError ? err.message : "Unable to inspect schema.";
+        return {
+          ok: false,
+          errors: [`Cannot convert legacy Zod 4 schema (io: ${io}): ${message}`],
+        };
+      }
+    }
     if (isZod3(schema)) {
       try {
         return { ok: true, data: convertZod3(schema, io) };

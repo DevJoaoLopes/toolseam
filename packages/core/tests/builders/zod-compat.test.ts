@@ -8,9 +8,8 @@ import { z as z45 } from "zod45";
 import { defineToolContract } from "../../src/builders/index.js";
 
 describe("Zod compatibility", () => {
-  it.skip("converts schemas from Zod 3.25's converter-less v4 snapshot (architecture blocked)", () => {
+  it("converts schemas from Zod 3.25's converter-less v4 snapshot", () => {
     const schema = old4.object({ value: old4.string() });
-    // @ts-expect-error converter-less Zod 4 is not yet accepted by the public type
     const result = defineToolContract({ name: "old4", parameters: schema });
     expect(result.tool.parameters).toBe(schema);
     expect(result.requirement.expectedParameters).toMatchObject({
@@ -18,6 +17,152 @@ describe("Zod compatibility", () => {
       properties: { value: { type: "string" } },
       required: ["value"],
     });
+  });
+
+  it("converts old-v4 nested optional and default input separately from strict and strip output", () => {
+    const parameters = old4.object({
+      name: old4.string(),
+      count: old4.number().default(1),
+      note: old4.string().optional(),
+      nested: old4.strictObject({ flag: old4.boolean() }),
+    });
+    const returns = old4.object({
+      name: old4.string(),
+      note: old4.string().optional(),
+      nested: old4.strictObject({ flag: old4.boolean() }),
+    });
+    const contract = defineToolContract({ name: "old", parameters, returns });
+    expect(contract.tool.parameters).toBe(parameters);
+    expectTypeOf(contract.tool.parameters).toEqualTypeOf<typeof parameters>();
+    expect(contract.requirement.expectedParameters).toMatchObject({
+      required: ["name", "nested"],
+      properties: { nested: { additionalProperties: false, required: ["flag"] } },
+    });
+    expect(contract.requirement.expectedParameters).not.toHaveProperty("additionalProperties");
+    expect(contract.requirement.expectedReturns?.schema).toMatchObject({
+      required: ["name", "nested"],
+      additionalProperties: false,
+      properties: { nested: { additionalProperties: false } },
+    });
+    const input = contract.requirement.expectedParameters;
+    const output = contract.requirement.expectedReturns?.schema;
+    if (!input || !output) throw new Error("missing schemas");
+    const ajv = new Ajv();
+    const validInput = ajv.compile(input);
+    const validOutput = ajv.compile(output);
+    const data = { name: "x", nested: { flag: true }, extra: true };
+    expect(validInput(data)).toBe(true);
+    expect(parameters.parse(data)).toEqual({ name: "x", count: 1, nested: { flag: true } });
+    expect(validOutput(returns.parse(data))).toBe(true);
+    expect(validOutput(data)).toBe(false);
+    const invalid = { name: "x", nested: { flag: true, extra: true } };
+    expect(parameters.safeParse(invalid).success).toBe(false);
+    expect(validInput(invalid)).toBe(false);
+  });
+
+  it("rejects old-v4 output defaults without running their callback", () => {
+    let calls = 0;
+    const returns = old4.object({
+      value: old4.string().default(() => {
+        calls++;
+        return "x";
+      }),
+    });
+    expect(() =>
+      defineToolContract({ name: "old-default", parameters: old4.object({}), returns }),
+    ).toThrow(/returns.*default/i);
+    expect(calls).toBe(0);
+  });
+
+  it("rejects output defaults even when wrapped in optional, without trusting their result type", () => {
+    const value = old4
+      .string()
+      .default(() => 123 as unknown as string)
+      .optional();
+    expect(old4.object({ value }).parse({})).toEqual({ value: 123 });
+    expect(() =>
+      defineToolContract({
+        name: "old-unsafe-default",
+        parameters: old4.object({}),
+        returns: old4.object({ value }),
+      }),
+    ).toThrow(/returns.*default/i);
+  });
+
+  it("does not execute old-v4 input default callbacks during conversion", () => {
+    let calls = 0;
+    const parameters = old4.object({
+      value: old4.string().default(() => {
+        calls++;
+        return "x";
+      }),
+    });
+    const contract = defineToolContract({ name: "old-input-default", parameters });
+    expect(calls).toBe(0);
+    expect(contract.requirement.expectedParameters?.required).toBeUndefined();
+  });
+
+  it("rejects unknown old-v4 node kinds and object catchalls", () => {
+    const unknown = old4.string();
+    Object.assign(unknown._zod.def, { type: "future-node" });
+    expect(() =>
+      defineToolContract({ name: "old-future", parameters: old4.object({ value: unknown }) }),
+    ).toThrow(/unsupported/i);
+    expect(() =>
+      defineToolContract({
+        name: "old-catchall",
+        parameters: old4.object({ nested: old4.looseObject({}) }),
+      }),
+    ).toThrow(/catchall/i);
+  });
+
+  it("does not leak old-v4 shape getter errors", () => {
+    const parameters = old4.object({});
+    Object.defineProperty(parameters._zod.def, "shape", {
+      enumerable: true,
+      get() {
+        throw new Error("PRIVATE_SHAPE");
+      },
+    });
+    try {
+      defineToolContract({ name: "shape", parameters });
+      throw new Error("expected failure");
+    } catch (error) {
+      expect(String(error)).not.toContain("PRIVATE_SHAPE");
+      expect(String(error)).toMatch(/shape/);
+    }
+  });
+
+  it("rejects unsupported old-v4 nodes, refinements and unknown definitions in both directions", () => {
+    const unknown = old4.string();
+    Object.assign(unknown._zod.def, { futureValidation: true });
+    for (const node of [
+      old4.string().refine(() => true),
+      old4.string().transform((value) => value.length),
+      old4.string().min(2),
+      old4.lazy(() => old4.string()),
+      unknown,
+    ]) {
+      const schema = old4.object({ value: node });
+      expect(() => defineToolContract({ name: "old-unsupported", parameters: schema })).toThrow(
+        /unsupported/i,
+      );
+      expect(() =>
+        defineToolContract({
+          name: "old-unsupported",
+          parameters: old4.object({}),
+          returns: schema,
+        }),
+      ).toThrow(/returns.*unsupported/i);
+    }
+  });
+
+  it("accepts old and current Zod 4 schemas from separate installations in one contract", () => {
+    const parameters = old4.object({ value: old4.string() });
+    const returns = z4.object({ result: z4.boolean() });
+    const contract = defineToolContract({ name: "versions", parameters, returns });
+    expect(contract.tool.parameters).toBe(parameters);
+    expect(contract.requirement.expectedReturns?.schema).toMatchObject({ required: ["result"] });
   });
   it("preserves a Zod 3 schema and represents input and output defaults independently", () => {
     const schema = z3.object({
