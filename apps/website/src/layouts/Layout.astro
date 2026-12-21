@@ -1,18 +1,27 @@
 ---
 import Mark from "../components/Mark.astro";
-import "@fontsource/inter/latin-400.css";
-import "@fontsource/inter/latin-500.css";
-import "@fontsource/inter/latin-600.css";
-import "../styles/global.css";
+import ThemeToggle from "../components/ui/theme-toggle";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import "../styles/landing.css";
+import "../styles/workbench.css";
+import "../styles/ecosystem.css";
+import "../styles/frameworks.css";
+import "../styles/story.css";
 import { releaseInfo } from "../lib/release-info";
+
 interface Props {
   title?: string;
   description?: string;
 }
+
 const {
   title = "Toolseam — Keep your agent and UI in sync",
   description = "Catch breaking tool contracts between AI agents and frontend apps in CI, before deployment. Open-source contract testing with Toolseam.",
 } = Astro.props;
+
 const production = import.meta.env.PUBLIC_DEPLOY_ENV === "production" && !!Astro.site;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
 ---
@@ -20,15 +29,30 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title><meta name="description" content={description} />
-    <meta name="theme-color" content="#101010" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#000000" />
+    <script is:inline>
+      (() => {
+        let pref = "";
+        try {
+          const raw = window.localStorage.getItem("starlight-theme");
+          if (raw === "light" || raw === "dark") pref = raw;
+        } catch {}
+        const resolved =
+          pref || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", resolved === "light" ? "#ffffff" : "#000000");
+      })();
+    </script>
     {!production && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonical} />}
-    <meta property="og:title" content={title} /><meta
-      property="og:description"
-      content={description}
-    />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     {canonical && <meta property="og:url" content={canonical} />}
     <meta name="twitter:card" content="summary_large_image" />
@@ -37,26 +61,28 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header shell">
-      <a class="wordmark" href="/" aria-label="Toolseam home"><Mark /> toolseam</a>
-      <nav aria-label="Main navigation">
-        <a href="/docs/">Docs</a><a href="https://github.com/DevJoaoLopes/toolseam"
-          >GitHub <span aria-hidden="true">↗</span></a
-        >
-      </nav>
-    </header>
+    <div class="site-header-wrap">
+      <header class="site-header shell">
+        <a class="wordmark" href="/" aria-label="Toolseam home"><Mark /><span>toolseam</span></a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="/docs/">Docs</a>
+          <a href="https://github.com/DevJoaoLopes/toolseam">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <ThemeToggle client:load />
+        </nav>
+      </header>
+    </div>
     <main id="main"><slot /></main>
     <footer class="site-footer shell">
-      <a class="wordmark" href="/" aria-label="Toolseam home"><Mark /> toolseam</a><span
-        >Small contracts. Better conversations.</span
-      >
+      <a class="wordmark" href="/" aria-label="Toolseam home"><Mark /><span>toolseam</span></a>
+      <span>Small contracts. Better conversations.</span>
       <p data-testid="release-version" class="release-indicator">
         {releaseInfo.experimental ? "Experimental beta" : "Version"}: {releaseInfo.version}
       </p>
       <nav aria-label="Footer">
-        <a href="/docs/">Docs</a><a
-          href="https://github.com/DevJoaoLopes/toolseam/blob/main/LICENSE">MIT license ↗</a
-        >
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/DevJoaoLopes/toolseam/blob/main/LICENSE">MIT license ↗</a>
       </nav>
     </footer>
   </body>

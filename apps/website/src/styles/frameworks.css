@@ -1,0 +1,288 @@
+.framework-support {
+  max-width: 1040px;
+  margin: 64px auto 32px;
+  padding-top: 44px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.framework-support-header {
+  margin-bottom: 24px;
+}
+
+.framework-support-header h2 {
+  font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  font-weight: 600;
+  margin: 12px 0 8px;
+}
+
+.framework-support-lead {
+  max-width: 620px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.framework-grid-available {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.framework-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+
+.framework-card-available {
+  width: 100%;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--foreground);
+  transition: transform 0.18s ease;
+}
+
+.framework-card-available:hover {
+  border-color: var(--foreground);
+  background: var(--surface-elevated);
+  transform: translateY(-2px);
+}
+
+.framework-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.framework-card-icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  border: 1px solid var(--border-subtle);
+}
+
+.framework-card-icon img {
+  display: block;
+  max-width: 24px;
+  max-height: 24px;
+  width: auto;
+  height: auto;
+}
+
+.framework-card-available .framework-card-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  line-height: 1.3;
+}
+
+.framework-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.framework-card-arrow {
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.framework-soon-wrap {
+  margin-top: 26px;
+}
+
+.framework-soon-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.framework-soon-label,
+.framework-soon-hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.framework-carousel {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding-block: 4px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+.framework-carousel-track {
+  display: flex;
+  width: max-content;
+  gap: 12px;
+  animation: framework-marquee 30s linear infinite;
+}
+
+.framework-carousel:hover .framework-carousel-track,
+.framework-carousel:focus-within .framework-carousel-track {
+  animation-play-state: paused;
+}
+
+.framework-carousel-group {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex: none;
+}
+
+@keyframes framework-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(calc(-50% - 6px));
+  }
+}
+
+.framework-card-soon {
+  flex: none;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--foreground-body);
+}
+
+.framework-card-soon:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  color: var(--foreground-body);
+}
+
+.framework-soon-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--background);
+  border: 1px solid var(--border-subtle);
+}
+
+.framework-soon-icon img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.framework-soon-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.framework-card-soon .framework-card-name {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+.framework-soon-runtime {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.framework-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.framework-badge-available {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.framework-badge-soon {
+  background: var(--background);
+  border: 1px dashed var(--border-strong);
+  color: var(--muted-foreground);
+}
+
+@container (max-width: 700px) {
+  .framework-grid-available {
+    grid-template-columns: 1fr;
+  }
+
+  .framework-soon-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .framework-soon-hint {
+    display: none;
+  }
+
+  .framework-carousel {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .framework-carousel-track {
+    animation: none;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .framework-carousel-group {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .framework-carousel-clone {
+    display: none;
+  }
+}

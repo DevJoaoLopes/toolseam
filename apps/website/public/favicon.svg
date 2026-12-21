@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#00d992"/>
+  <rect width="64" height="64" rx="14" fill="#000000"/>
   <svg x="11" y="10" width="42" height="42" viewBox="0 0 32 32">
-    <mask id="toolseam-mark">
+    <mask id="toolseam-favicon-mark">
       <rect width="32" height="32" fill="#fff"/>
       <circle cx="11.15" cy="8.35" r="0.7" fill="#000"/>
       <circle cx="20.85" cy="8.35" r="0.7" fill="#000"/>
@@ -10,7 +10,7 @@
       <rect x="11.2" y="14.85" width="9.6" height="2.55" rx="1.25" fill="#000"/>
       <path d="M16 20.4v5.1" stroke="#000" stroke-width="0.85" stroke-linecap="round"/>
     </mask>
-    <g mask="url(#toolseam-mark)" fill="#101010">
+    <g mask="url(#toolseam-favicon-mark)" fill="#ffffff">
       <path d="M7.6 24.6c0-3.1 2.3-5 6-5.6.8-.15 1.7-.25 2.4-.25s1.6.1 2.4.25c3.7.6 6 2.5 6 5.6v3.2c0 .9-.7 1.4-1.6 1.4H9.2c-.9 0-1.6-.5-1.6-1.4v-3.2Z"/>
       <circle cx="11.15" cy="8.35" r="2.05"/>
       <circle cx="20.85" cy="8.35" r="2.05"/>

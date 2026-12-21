@@ -1,44 +1,75 @@
----
-import Mark from "../Mark.astro";
----
-
 <div
   class="ecosystem"
   aria-label="Mastra and Microsoft Agent Framework connect through AG-UI to a frontend. Toolseam separately checks their manifests in CI."
 >
-  <div class="ecosystem-label backend-label">YOUR AGENT</div>
-  <svg class="ecosystem-wires" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true"
-    ><path d="M190 100 C310 100 300 172 430 172 M190 262 C310 262 300 172 430 172 M570 172 L700 172"
-    ></path><path
-      class="manifest-wire"
-      d="M245 178 C245 365 410 359 464 359 M805 279 C805 365 590 359 536 359"></path></svg
-  >
-  <div class="framework-tile mastra-tile">
-    <img src="/mastra.svg" width="48" height="30" alt="" /><span>mastra</span>
-  </div>
-  <div class="framework-tile maf-tile">
-    <img src="/brands/maf.svg" width="48" height="48" alt="" /><span
-      >Microsoft<strong>Agent Framework</strong></span
-    >
-  </div>
-  <div class="protocol-tile">
-    <img src="/brands/ag-ui.svg" alt="AG-UI Protocol" width="190" height="25" />
-  </div>
-  <div class="ecosystem-label frontend-label">YOUR INTERFACE</div>
-  <div class="store-window">
-    <div class="window-bar">
-      <span aria-hidden="true">● ● ●</span><span>your-app / orders</span>
-    </div><div class="user-bubble">Show my order</div><div class="order-product">
-      <img src="/headphones.svg" width="220" height="145" alt="Green studio headphones" />
-    </div><div class="order-meta">
-      <span>Studio headphones</span><strong>$129.00 <small>✓ In sync</small></strong>
+  <div class="ecosystem-pipeline">
+    <div class="ecosystem-col">
+      <span class="ecosystem-label">AGENT PROVIDERS</span>
+      <div class="ecosystem-card">
+        <img class="adaptive-svg" src="/mastra.svg" width="32" height="20" alt="" />
+        <div class="ecosystem-card-text">
+          <strong>Mastra</strong>
+          <span>TypeScript agent</span>
+        </div>
+      </div>
+      <div class="ecosystem-card">
+        <img src="/brands/maf.svg" width="32" height="32" alt="" />
+        <div class="ecosystem-card-text">
+          <strong>Microsoft Agent Framework</strong>
+          <span>.NET agent</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ecosystem-connector" aria-hidden="true"><span>→</span></div>
+
+    <div class="ecosystem-col">
+      <span class="ecosystem-label">PROTOCOL</span>
+      <div class="ecosystem-card protocol-card">
+        <img
+          class="adaptive-svg"
+          src="/brands/ag-ui.svg"
+          alt="AG-UI Protocol"
+          width="160"
+          height="21"
+        />
+        <div class="ecosystem-card-text">
+          <span>Runtime stream · HTTP 200</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ecosystem-connector" aria-hidden="true"><span>→</span></div>
+
+    <div class="ecosystem-col">
+      <span class="ecosystem-label">UI CONSUMER</span>
+      <div class="store-window">
+        <div class="window-bar">
+          <span aria-hidden="true">● ● ●</span>
+          <span>your-app / orders</span>
+        </div>
+        <div class="store-body">
+          <div class="user-bubble">Show my order</div>
+          <div class="order-product">
+            <img src="/headphones.svg" width="110" height="85" alt="Studio headphones" />
+            <div class="order-meta">
+              <span>Studio headphones</span>
+              <strong>$129.00 <small>✓ In sync</small></strong>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="ci-tile">
-    <span class="ci-logo"><Mark /></span><span>CONTRACT CHECK · CI</span>
-  </div>
-  <div class="manifests">
-    <span class="manifest-label provider-label">provider.json</span>
-    <span class="manifest-label consumer-label">consumer.json</span>
+
+  <div class="ecosystem-ci-rail">
+    <span class="manifest-chip">toolseam.provider.json</span>
+    <div class="ci-tile">
+      <span class="ci-logo">
+        <img src="/mark.svg" width="24" height="24" alt="" />
+      </span>
+      <span>CONTRACT CHECK · CI</span>
+    </div>
+    <span class="manifest-chip manifest-chip-right">toolseam.consumer.json</span>
   </div>
 </div>

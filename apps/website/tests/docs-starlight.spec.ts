@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { setupPrompt } from "../src/lib/setup-prompt";
 
-test("docs at /docs/ uses Starlight sidebar, search, and Install heading without a theme toggle", async ({
+test("docs at /docs/ uses Starlight sidebar, search, Install heading, and theme selector", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
   const response = await page.goto("/docs");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/docs\/?$/);
@@ -20,12 +21,13 @@ test("docs at /docs/ uses Starlight sidebar, search, and Install heading without
   const searchTrigger = page.locator("site-search button[data-open-modal]");
   await expect(searchTrigger).toBeVisible();
 
-  await expect(page.locator("starlight-theme-select")).toHaveCount(0);
-  await expect(page.getByLabel(/select theme|color theme/i)).toHaveCount(0);
+  const themeSelect = page.locator("header.header starlight-theme-select select");
+  await expect(themeSelect).toBeVisible();
 
   const installHeading = page.getByRole("heading", { name: "Install", exact: true });
   await expect(installHeading).toBeVisible();
   await expect(installHeading).toHaveAttribute("id", "install");
+  await expect(page.locator(".docs-button").first()).toHaveCSS("text-decoration-line", "none");
 });
 
 test("published Install docs copy one exact setup prompt with the keyboard", async ({
@@ -64,7 +66,7 @@ test("Install docs omit the setup prompt when release metadata is absent or inco
   await expect(page.getByRole("button", { name: "Copy setup prompt" })).toHaveCount(0);
 });
 
-test("docs mobile menu opens cleanly and has no theme toggle", async ({ page }) => {
+test("docs mobile menu opens cleanly and exposes theme selector", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/docs/");
 
@@ -73,30 +75,30 @@ test("docs mobile menu opens cleanly and has no theme toggle", async ({ page }) 
   await menuButton.click();
 
   await expect(page.locator("#starlight__sidebar")).toBeVisible();
-  await expect(page.locator("starlight-theme-select")).toHaveCount(0);
-  await expect(page.getByLabel(/select theme|color theme/i)).toHaveCount(0);
+  await expect(page.locator("#starlight__sidebar starlight-theme-select select")).toBeVisible();
 });
 
-test("docs enforces dark brand tokens even with prefers-color-scheme light and starlight-theme=light", async ({
+test("docs supports synchronized Light and Dark brand tokens with Geist and JetBrains Mono", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.addInitScript(() => {
-    window.localStorage.setItem("starlight-theme", "light");
-  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/docs/");
 
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(16, 16, 16)");
-  await expect(page.locator("body")).toHaveCSS("font-family", /^"?Inter"?/i);
-  await expect(page.locator("header.header")).toHaveCSS("background-color", "rgb(26, 26, 26)");
-  await expect(page.locator(".code-block code").first()).toHaveCSS("font-family", /^"?SF Mono"?/i);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(page.locator("body")).toHaveCSS("font-family", /Geist Variable/i);
+  await expect(page.locator("header.header")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+  await expect(page.locator(".code-block code").first()).toHaveCSS(
+    "font-family",
+    /JetBrains Mono Variable/i,
+  );
 
-  const tokens = await page.evaluate(() => {
+  const darkTokens = await page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);
     return {
       bg: style.getPropertyValue("--sl-color-bg").trim().toLowerCase(),
-      bgNav: style.getPropertyValue("--sl-color-bg-nav").trim().toLowerCase(),
       bgSidebar: style.getPropertyValue("--sl-color-bg-sidebar").trim().toLowerCase(),
       white: style.getPropertyValue("--sl-color-white").trim().toLowerCase(),
       accent: style.getPropertyValue("--sl-color-accent").trim().toLowerCase(),
@@ -105,13 +107,35 @@ test("docs enforces dark brand tokens even with prefers-color-scheme light and s
     };
   });
 
-  expect(tokens.bg).toBe("#101010");
-  expect(tokens.bgNav).toBe("#1a1a1a");
-  expect(tokens.bgSidebar).toBe("#1a1a1a");
-  expect(tokens.white).toBe("#2fd6a1");
-  expect(tokens.accent).toBe("#00d992");
-  expect(tokens.fontSans).toMatch(/Inter/i);
-  expect(tokens.fontMono).toMatch(/SF Mono/i);
+  expect(darkTokens.bg).toMatch(/^#000(000)?$/);
+  expect(darkTokens.bgSidebar).toBe("#1a1b26");
+  expect(darkTokens.white).toMatch(/^#fff(fff)?$/);
+  expect(darkTokens.accent).toMatch(/^#fff(fff)?$/);
+  expect(darkTokens.fontSans).toMatch(/Geist Variable/i);
+  expect(darkTokens.fontMono).toMatch(/JetBrains Mono Variable/i);
+
+  await page.locator("header.header starlight-theme-select select").selectOption("light");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(page.locator("header.header")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  expect(await page.evaluate(() => window.localStorage.getItem("starlight-theme"))).toBe("light");
+
+  const lightTokens = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return {
+      bg: style.getPropertyValue("--sl-color-bg").trim().toLowerCase(),
+      bgSidebar: style.getPropertyValue("--sl-color-bg-sidebar").trim().toLowerCase(),
+      text: style.getPropertyValue("--sl-color-text").trim().toLowerCase(),
+      accent: style.getPropertyValue("--sl-color-accent").trim().toLowerCase(),
+    };
+  });
+
+  expect(lightTokens.bg).toMatch(/^#fff(fff)?$/);
+  expect(lightTokens.bgSidebar).toBe("#f5f5f5");
+  expect(lightTokens.text).toBe("#1a1b26");
+  expect(lightTokens.accent).toBe("#1a1b26");
 
   const fontFamilies = await page.evaluate(() => Array.from(document.fonts, (font) => font.family));
   expect(fontFamilies.some((family) => /source serif/i.test(family))).toBe(false);
@@ -135,15 +159,12 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   const searchInput = page.locator("#starlight__search input.pagefind-ui__search-input");
   await expect(searchInput).toBeVisible();
 
-  // Exact landing H1 phrase returns 0 results because `/` has no data-pagefind-body
-  // and is excluded from the Pagefind index (only the 2 Starlight docs pages are indexed).
   await searchInput.fill('"your AI agent and UI"');
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /No results|0 results/i,
   );
   await expect(page.locator("#starlight__search .pagefind-ui__result")).toHaveCount(0);
 
-  // Even unquoted words from the landing H1 only match `/docs/` content and never `/`.
   await searchInput.fill("your AI agent and UI");
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /your AI agent and UI/,
@@ -157,14 +178,12 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   expect(unquotedHrefs.every((href) => href.startsWith("/docs/"))).toBe(true);
   expect(unquotedHrefs.some((href) => href === "/" || href === "/index.html")).toBe(false);
 
-  // Landing-only copy returns 0 results unquoted as well.
   await searchInput.fill("Small contracts. Better conversations.");
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /No results|0 results/i,
   );
   await expect(page.locator("#starlight__search .pagefind-ui__result")).toHaveCount(0);
 
-  // Searching a docs term returns docs results and never `/`.
   await searchInput.fill("SEAM-RESULT-002");
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /SEAM-RESULT-002/,
@@ -179,37 +198,43 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   expect(hrefs.some((href) => href === "/" || href === "/index.html")).toBe(false);
 });
 
-test("docs sidebar navigates to diagnostic codes with full reference and passes Axe", async ({
-  page,
-}) => {
-  await page.goto("/docs/");
-  await page.locator("#starlight__sidebar").getByRole("link", { name: "Diagnostic codes" }).click();
-  await expect(page).toHaveURL(/\/docs\/diagnostics\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Diagnostic codes");
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`docs sidebar navigates to diagnostic codes and passes Axe (${colorScheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/docs/");
+    await page
+      .locator("#starlight__sidebar")
+      .getByRole("link", { name: "Diagnostic codes" })
+      .click();
+    await expect(page).toHaveURL(/\/docs\/diagnostics\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Diagnostic codes");
 
-  for (const code of [
-    "SEAM-TOOL-001",
-    "SEAM-TOOL-002",
-    "SEAM-CONTEXT-001",
-    "SEAM-PROTOCOL-001",
-    "SEAM-APPROVAL-001",
-    "SEAM-INPUT-001",
-    "SEAM-INPUT-002",
-    "SEAM-INPUT-003",
-    "SEAM-RESULT-001",
-    "SEAM-RESULT-002",
-    "SEAM-RESULT-003",
-    "SEAM-RESULT-004",
-    "SEAM-SCHEMA-001",
-  ]) {
-    await expect(page.getByRole("cell", { name: code, exact: true })).toBeVisible();
-  }
+    for (const code of [
+      "SEAM-TOOL-001",
+      "SEAM-TOOL-002",
+      "SEAM-CONTEXT-001",
+      "SEAM-PROTOCOL-001",
+      "SEAM-APPROVAL-001",
+      "SEAM-INPUT-001",
+      "SEAM-INPUT-002",
+      "SEAM-INPUT-003",
+      "SEAM-RESULT-001",
+      "SEAM-RESULT-002",
+      "SEAM-RESULT-003",
+      "SEAM-RESULT-004",
+      "SEAM-SCHEMA-001",
+    ]) {
+      await expect(page.getByRole("cell", { name: code, exact: true })).toBeVisible();
+    }
 
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
-});
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
 
 test("landing at / remains the custom landing page and not Starlight", async ({ page }) => {
   await page.goto("/");

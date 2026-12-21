@@ -5,6 +5,13 @@ interface AvailableFramework {
   logo: string;
   logoWidth: number;
   logoHeight: number;
+  adaptive?: boolean;
+}
+
+interface SoonFramework {
+  name: string;
+  runtime: string;
+  logo: string;
 }
 
 const availableFrameworks: readonly AvailableFramework[] = [
@@ -14,6 +21,7 @@ const availableFrameworks: readonly AvailableFramework[] = [
     logo: "/mastra.svg",
     logoWidth: 34,
     logoHeight: 21,
+    adaptive: true,
   },
   {
     name: "Microsoft Agent Framework",
@@ -24,23 +32,24 @@ const availableFrameworks: readonly AvailableFramework[] = [
   },
 ];
 
-const soonFrameworks = [
-  "LangGraph",
-  "Pydantic AI",
-  "Google ADK",
-  "OpenAI Agents SDK",
-  "CrewAI",
-] as const;
+const soonFrameworks: readonly SoonFramework[] = [
+  { name: "LangGraph", runtime: "Python · TS", logo: "/brands/langgraph.svg" },
+  { name: "Pydantic AI", runtime: "Python", logo: "/brands/pydantic-ai.svg" },
+  { name: "Google ADK", runtime: "Python · Go", logo: "/brands/google-adk.svg" },
+  { name: "OpenAI Agents SDK", runtime: "Python · TS", logo: "/brands/openai-agents.svg" },
+  { name: "CrewAI", runtime: "Python", logo: "/brands/crewai.svg" },
+];
 ---
 
 <section class="framework-support" aria-label="Framework support">
   <div class="framework-support-header">
-    <span class="eyebrow">FRAMEWORK SUPPORT</span>
+    <span class="eyebrow eyebrow-plain">FRAMEWORK SUPPORT</span>
     <h2>What runs today, and what comes next.</h2>
     <p class="framework-support-lead">
       Read the docs for active frameworks, or see which native adapters are planned next.
     </p>
   </div>
+
   <div class="framework-grid-available">
     {
       availableFrameworks.map((framework) => (
@@ -48,6 +57,7 @@ const soonFrameworks = [
           <span class="framework-card-identity">
             <span class="framework-card-icon" aria-hidden="true">
               <img
+                class={framework.adaptive ? "adaptive-svg" : undefined}
                 src={framework.logo}
                 width={framework.logoWidth}
                 height={framework.logoHeight}
@@ -66,14 +76,51 @@ const soonFrameworks = [
       ))
     }
   </div>
-  <div class="framework-grid-soon">
-    {
-      soonFrameworks.map((name) => (
-        <button type="button" class="framework-card framework-card-soon" disabled>
-          <span class="framework-card-name">{name}</span>
-          <span class="framework-badge framework-badge-soon">Soon</span>
-        </button>
-      ))
-    }
+
+  <div class="framework-soon-wrap">
+    <div class="framework-soon-meta">
+      <span class="framework-soon-label">Planned native adapters</span>
+      <span class="framework-soon-hint">Hover to pause</span>
+    </div>
+    <div class="framework-carousel">
+      <div class="framework-carousel-track">
+        <div class="framework-carousel-group">
+          {
+            soonFrameworks.map((framework) => (
+              <button type="button" class="framework-card framework-card-soon" disabled>
+                <span class="framework-card-identity">
+                  <span class="framework-soon-icon" aria-hidden="true">
+                    <img class="adaptive-svg" src={framework.logo} width="18" height="18" alt="" />
+                  </span>
+                  <span class="framework-soon-copy">
+                    <span class="framework-card-name">{framework.name}</span>
+                    <span class="framework-soon-runtime">{framework.runtime}</span>
+                  </span>
+                </span>
+                <span class="framework-badge framework-badge-soon">Soon</span>
+              </button>
+            ))
+          }
+        </div>
+        <div class="framework-carousel-group framework-carousel-clone" aria-hidden="true">
+          {
+            soonFrameworks.map((framework) => (
+              <div class="framework-card framework-card-soon">
+                <span class="framework-card-identity">
+                  <span class="framework-soon-icon">
+                    <img class="adaptive-svg" src={framework.logo} width="18" height="18" alt="" />
+                  </span>
+                  <span class="framework-soon-copy">
+                    <span class="framework-card-name">{framework.name}</span>
+                    <span class="framework-soon-runtime">{framework.runtime}</span>
+                  </span>
+                </span>
+                <span class="framework-badge framework-badge-soon">Soon</span>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
   </div>
 </section>
