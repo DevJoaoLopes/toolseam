@@ -30,25 +30,51 @@ test("docs at /docs/ uses Starlight sidebar, search, Install heading, and theme 
   await expect(page.locator(".docs-button").first()).toHaveCSS("text-decoration-line", "none");
 });
 
-test("published Install docs copy one exact setup prompt with the keyboard", async ({
-  context,
-  page,
-  request,
-}) => {
-  const { version, releaseTag } = await (await request.get("/version.json")).json();
-  test.skip(version === "unreleased" || releaseTag !== `v${version}`, "Requires a release build");
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`published Install docs copy one exact setup prompt with the keyboard and pass Axe (${colorScheme})`, async ({
+    context,
+    page,
+    request,
+  }) => {
+    const { version, releaseTag } = await (await request.get("/version.json")).json();
+    test.skip(version === "unreleased" || releaseTag !== `v${version}`, "Requires a release build");
 
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/docs/#install");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/docs/#install");
 
-  const button = page.getByRole("button", { name: "Copy setup prompt", exact: true });
-  await expect(button).toHaveCount(1);
-  await expect(button).toBeVisible();
-  await expect(page.locator("astro-island").filter({ has: button })).not.toHaveAttribute("ssr", "");
-  await button.press("Enter");
-  await expect(page.getByRole("status", { name: "Setup prompt copy status" })).toHaveText("Copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(setupPrompt(version));
-});
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+
+    const button = page.getByRole("button", { name: "Copy setup prompt", exact: true });
+    await expect(button).toHaveCount(1);
+    await expect(button).toBeVisible();
+    await expect(page.locator("astro-island").filter({ has: button })).not.toHaveAttribute(
+      "ssr",
+      "",
+    );
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
+
+    await button.press("Enter");
+    await expect(page.getByRole("status", { name: "Setup prompt copy status" })).toHaveText(
+      "Copied",
+    );
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(setupPrompt(version));
+
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(button).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
+  });
+}
 
 test("Install docs omit the setup prompt when release metadata is absent or incomplete", async ({
   page,

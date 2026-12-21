@@ -13,7 +13,7 @@ export default function CopyPrompt({ prompt }: { prompt: string }) {
   }
 
   return (
-    <div>
+    <div className="copy-prompt">
       <button className="copy-button" type="button" onClick={copy}>
         Copy setup prompt
       </button>
