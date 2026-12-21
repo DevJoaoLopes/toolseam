@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-beta.2](https://github.com/DevJoaoLopes/toolseam/compare/v1.0.0-beta.1...v1.0.0-beta.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **core:** correct published beta installation guidance ([#113](https://github.com/DevJoaoLopes/toolseam/issues/113)) ([25b46d1](https://github.com/DevJoaoLopes/toolseam/commit/25b46d151c7ad69442a4bb7ff78f1f3fabb5839f))
+* **core:** support bounded Zod 3 and Zod 4 tool contracts ([#120](https://github.com/DevJoaoLopes/toolseam/issues/120)) ([c9e1bc0](https://github.com/DevJoaoLopes/toolseam/commit/c9e1bc0145023f018c81a460d813d57f2e05a803))
+
 ## [1.0.0-beta.1](https://github.com/DevJoaoLopes/toolseam/compare/v0.1.0...v1.0.0-beta.1) (2026-12-17)
 
 
