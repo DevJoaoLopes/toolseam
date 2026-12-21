@@ -63,6 +63,9 @@ export default defineConfig({
         themes: ["github-dark", "github-light"],
         useStarlightDarkModeSwitch: true,
         minSyntaxHighlightingColorContrast: 5.5,
+        defaultProps: {
+          wrap: true,
+        },
         styleOverrides: {
           codeFontFamily: '"JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace',
           uiFontFamily: '"Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif',
@@ -83,11 +86,25 @@ export default defineConfig({
       sidebar: [
         {
           label: "Getting Started",
-          items: [{ label: "Quickstart", slug: "docs" }],
+          items: [
+            { label: "Quickstart", slug: "docs" },
+            { label: "End-to-End Guide", slug: "docs/end-to-end" },
+          ],
+        },
+        {
+          label: "Adapters",
+          items: [
+            { label: "Mastra", slug: "docs/adapters/mastra" },
+            { label: "Microsoft Agent Framework (.NET)", slug: "docs/adapters/maf-dotnet" },
+            { label: "AI SDK, Python & tools-json", slug: "docs/adapters/ai-sdk-and-python" },
+          ],
         },
         {
           label: "Reference",
-          items: [{ label: "Diagnostic codes", slug: "docs/diagnostics" }],
+          items: [
+            { label: "Guarantees & Limits", slug: "docs/guarantees-and-limits" },
+            { label: "Diagnostic codes", slug: "docs/diagnostics" },
+          ],
         },
       ],
     }),

@@ -21,4 +21,6 @@ Toolseam emits standardized diagnostic codes to report breaking schema drifts, m
 | `SEAM-RESULT-004` | Error | Result format mismatch (e.g. json vs text). |
 | `SEAM-SCHEMA-001` | Unknown | Schema contains unsupported constructs (e.g. `not`, `$ref`, `if`, tuples) or ones the checker does not compare yet (nested object or array arguments). |
 
-[Explore the source and full CLI reference ↗](https://github.com/DevJoaoLopes/toolseam)
+- [Guarantees & Limits](/docs/guarantees-and-limits/)
+- [End-to-End Guide](/docs/end-to-end/)
+- [Explore the source and full CLI reference ↗](https://github.com/DevJoaoLopes/toolseam)

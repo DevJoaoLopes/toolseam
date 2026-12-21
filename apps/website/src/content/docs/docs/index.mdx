@@ -1,13 +1,14 @@
 ---
 title: Quickstart
-description: Build Toolseam, describe your provider and consumer contracts, and catch incompatible tool changes in CI.
+description: Build Toolseam, generate provider and consumer manifests from code, and catch breaking tool changes in CI.
 ---
 
 import DocsCommand from "../../../components/docs/DocsCommand.astro";
 import DocsInstall from "../../../components/docs/DocsInstall.astro";
 import DocsManifests from "../../../components/docs/DocsManifests.astro";
+import { releaseInfo } from "../../../lib/release-info";
 
-Two JSON manifests describe the tool contract between your agent and your interface. Toolseam checks whether they agree.
+Two JSON manifests describe the tool contract between your agent and your interface. `toolseam check` compares them statically in milliseconds — no LLM calls, no API keys, and no runtime wrapper.
 
 ## Install
 
@@ -15,13 +16,23 @@ Two JSON manifests describe the tool contract between your agent and your interf
 
 ## Describe both sides
 
-Save two manifests in your project: `toolseam.provider.json` (what the agent provides) and `toolseam.consumer.json` (what the UI expects). Below are two complete, minimal manifests from the verified fixtures:
+Save two manifests in your project: `toolseam.provider.json` (what the agent provides) and `toolseam.consumer.json` (what the UI expects). Below are two verified minimal fixtures you can use to verify the CLI immediately:
 
 <DocsManifests />
 
-Downloading or saving example manifests proves your local setup and verifies that the CLI runs. However, protecting your real application requires adapting and exporting schemas from your actual backend agent tools and frontend UI components. You can use the optional [generate-contracts skill](https://github.com/DevJoaoLopes/toolseam/blob/main/skills/generate-contracts/SKILL.md) to assist in extracting manifests from your codebase. You can also build the same manifests in TypeScript with `createProviderManifest`, `createConsumerExpectations` and `toolFromJsonSchema` from `@toolseam/core/builders`. To turn a Standard JSON Schema value (for example a Zod 4 schema) into draft-07 JSON Schema, use `toJsonSchema` from `@toolseam/core/standard-schema`, with `io: "input"` or `"output"`. Conversion failures are returned as an error result, not thrown. To describe the tools of an AG-UI `RunAgentInput`, use `fromAgUiTools` from `@toolseam/core/ag-ui`. For a Mastra agent, `exportProviderManifest` from `@toolseam/mastra` builds `toolseam.provider.json` from the agent's tools (peer dependency `@mastra/core ^1.29`). To generate a provider manifest from a JSON file of tools (a generic tools list or an AG-UI `RunAgentInput`) without writing code, run `toolseam manifest --from tools-json` or `toolseam manifest --from ag-ui`.
+### Generate manifests from code (recommended)
 
-For a React frontend, declare each tool once with `defineToolContract` from `@toolseam/core/builders`. Spread `tool` into CopilotKit v2 `useFrontendTool` (or `useRenderTool`) and add `requirement` to `requires` in your consumer manifest:
+Downloading sample JSON proves the CLI works locally, but in production **never maintain manifests by hand** — generate them from your source code on every CI run:
+
+- **Mastra (TypeScript):** use `exportProviderManifest` from `@toolseam/mastra` — see the [Mastra adapter guide](/docs/adapters/mastra/).
+- **Microsoft Agent Framework (.NET):** export `AIFunctionDeclaration` tools with `ToolsJsonExporter.cs` and `toolseam manifest --from tools-json` — see the [.NET MAF guide](/docs/adapters/maf-dotnet/).
+- **AI SDK, Python & other stacks:** export Vercel AI SDK / Cloudflare Agents `tool()` definitions with `@toolseam/ai`, Python tools via `examples/python/toolseam_export.py`, or any backend via `toolseam manifest --from tools-json` / `--from ag-ui` — see the [AI SDK, Python & tools-json guide](/docs/adapters/ai-sdk-and-python/).
+- **AI coding assistants:** point your agent at [`skills/generate-contracts/SKILL.md`](https://github.com/DevJoaoLopes/toolseam/blob/main/skills/generate-contracts/SKILL.md) to wire up exporters in your repo.
+- **Full walkthrough:** follow the CI-verified [End-to-End Guide](/docs/end-to-end/).
+
+### Declare frontend contracts once (React + Standard Schema)
+
+Declare each frontend or rendered backend tool once with `defineToolContract` from `@toolseam/core/builders` (works with Zod 4, Valibot, or any Standard JSON Schema). Spread `tool` into CopilotKit v2 `useFrontendTool` (or `useRenderTool`) and pass `requirement` to `createConsumerExpectations`:
 
 ```ts
 const getWeather = defineToolContract({
@@ -41,11 +52,13 @@ Run the check using the installed package binary:
 
 <DocsCommand id="docs-check" />
 
-For ad-hoc execution without installing the package locally:
+{releaseInfo.version === "unreleased"
+  ? "Once 1.0.0-beta.1 is published on npm, run ad-hoc checks without installing locally:"
+  : "For ad-hoc execution without installing the package locally:"}
 
 <DocsCommand id="docs-dlx" />
 
-Rename `total` to `amount` in the provider's return schema, including its required list. Run again: Toolseam reports `SEAM-RESULT-002` and exits with code 1. Restore the field to pass. See [Diagnostic codes](/docs/diagnostics/) for the full reference.
+Rename `total` to `amount` in the provider's return schema, including its `required` list. Run again: Toolseam reports `SEAM-RESULT-002` and exits with code `1`. Restore the field to pass. See [Diagnostic codes](/docs/diagnostics/) for the full reference.
 
 ## Use it in CI
 
@@ -57,6 +70,8 @@ In CI (e.g. GitHub Actions), perform a frozen dependency install and run your co
 
 <DocsCommand id="docs-ci" />
 
+Pass `--format junit --output test-results/toolseam.xml` to publish CI test reports, or `--format json` for machine-readable output.
+
 ### Result and exit code with `--strict`
 
 | Result | Exit | Meaning |
@@ -66,9 +81,9 @@ In CI (e.g. GitHub Actions), perform a frozen dependency install and run your co
 | Error | `2` | Invalid input: missing or unreadable manifests, malformed JSON, a manifest the parser rejects (unknown key, wrong type, `schemaVersion` major other than 1), an unknown command or option, or an unsupported `--format`. |
 | Inconclusive (with `--strict`) | `2` | Schema contains constructs the checker does not compare (`SEAM-SCHEMA-001`). Without `--strict`, exits `0`. |
 
-**Inconclusive is not a pass.** Without `--strict`, an inconclusive or unknown report exits 0. Keep strict mode enabled in CI. For example, a return schema with `not` or `$ref` is inconclusive and emits `SEAM-SCHEMA-001`, causing exit code 2 when `--strict` is enabled.
+**Inconclusive is not a pass.** Keep `--strict` enabled in CI so unsupported schema constructs fail closed with exit `2` instead of silently passing. Read [Guarantees & Limits](/docs/guarantees-and-limits/) for the exact comparison semantics and current boundaries.
 
-Toolseam compares the manifests you supply. It does not validate live traffic, automatically repair code, or prove that the implementation matches its manifest. Keep contracts reviewed and updated alongside code.
-
+- [End-to-End Guide](/docs/end-to-end/)
+- [Guarantees & Limits](/docs/guarantees-and-limits/)
 - [Diagnostic codes reference](/docs/diagnostics/)
 - [Explore the source and full CLI reference ↗](https://github.com/DevJoaoLopes/toolseam)

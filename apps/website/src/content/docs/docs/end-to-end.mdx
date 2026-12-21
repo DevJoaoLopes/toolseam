@@ -1,0 +1,142 @@
+---
+title: End-to-End Guide
+description: Contract-test a real booking assistant across Mastra or .NET MAF, React/CopilotKit, AG-UI wire verification, and GitHub Actions CI.
+---
+
+This walkthrough wires one small booking assistant from scratch to a failing-on-purpose CI check:
+
+| Tool | Execution side | Role |
+| --- | --- | --- |
+| `getWeather` | `backend` | The agent executes it; the UI renders the returned data. |
+| `confirmBooking` | `frontend` | The agent invokes it; the browser renders a confirmation and returns the answer. |
+
+> The complete executable source for this guide lives in [`docs/guides/end-to-end.md`](https://github.com/DevJoaoLopes/toolseam/blob/main/docs/guides/end-to-end.md) and every runnable block is verified automatically in CI by `pnpm test:docs` in a clean temporary project.
+
+## 1. Declare frontend contracts once
+
+Use `defineToolContract` from `@toolseam/core/builders` with Zod 4 (or any Standard JSON Schema) so the runtime UI hook and the CI consumer manifest share one schema object:
+
+```ts
+import { defineToolContract } from "@toolseam/core/builders";
+import { z } from "zod";
+
+export const confirmBooking = defineToolContract({
+  name: "confirmBooking",
+  description: "Ask the user to confirm a booking",
+  parameters: z.object({ bookingId: z.string() }),
+  returns: z.object({ confirmed: z.boolean() }),
+});
+
+export const getWeather = defineToolContract({
+  name: "getWeather",
+  executionSide: "backend",
+  parameters: z.object({ city: z.string() }),
+  returns: z.object({ temperature: z.number() }),
+});
+```
+
+Spread `confirmBooking.tool` directly into your React hook (Toolseam does not depend on CopilotKit):
+
+```tsx
+import { useFrontendTool } from "@copilotkit/react-core/v2";
+import { confirmBooking } from "./frontend-tools.js";
+
+export function BookingTools() {
+  useFrontendTool({
+    ...confirmBooking.tool,
+    handler: async ({ bookingId }) => ({ confirmed: bookingId.length > 0 }),
+  });
+  return null;
+}
+```
+
+Then write `toolseam.consumer.json` from `createConsumerExpectations({ ..., requires: [getWeather.requirement, confirmBooking.requirement] })`.
+
+## 2. Export the backend manifest (Mastra or .NET)
+
+### Option A — Mastra (TypeScript)
+
+```ts
+import { writeFileSync } from "node:fs";
+import { exportProviderManifest } from "@toolseam/mastra";
+import { bookingAgent } from "./backend-tools.js";
+
+const manifest = await exportProviderManifest({
+  agent: bookingAgent,
+  producer: {
+    name: "booking-agent",
+    version: "1.0.0",
+    buildId: process.env.GIT_SHA || "local",
+  },
+  protocolProfile: "ag-ui@0.1",
+  contextProfile: "default",
+});
+
+const json = `${JSON.stringify(manifest, null, 2)}\n`;
+writeFileSync("toolseam.provider.json", json);
+```
+
+### Option B — Microsoft Agent Framework (.NET)
+
+Export the agent's `AIFunctionDeclaration` list with [`ToolsJsonExporter.cs`](/docs/adapters/maf-dotnet/) and normalize it with the CLI:
+
+```bash
+npx --no-install toolseam manifest --from tools-json tools.json \
+  --producer-name booking-agent --producer-version 1.0.0 --build-id "$GIT_SHA" \
+  -o toolseam.provider.json
+```
+
+Both backends validate against the **exact same** `toolseam.consumer.json`.
+
+## 3. Verify what the frontend actually sends on the wire
+
+To verify that your UI sends the exact frontend tool schemas declared in your consumer manifest, capture an AG-UI `RunAgentInput` payload and generate a wire manifest:
+
+```bash
+npx --no-install toolseam manifest --from ag-ui run-agent-input.json \
+  --producer-name booking-ui --producer-version 1.0.0 --build-id "$GIT_SHA" \
+  -o toolseam.wire.json
+
+npx --no-install toolseam check \
+  --provider toolseam.wire.json \
+  --consumer toolseam.consumer.frontend.json \
+  --strict
+```
+
+## 4. Regenerate and check in GitHub Actions
+
+Regenerate manifests from source before running `toolseam check` so committed contracts can never drift silently from code:
+
+```yaml
+name: Contracts
+on: pull_request
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run test:contracts
+```
+
+For multi-repository architectures (e.g. a `.NET` or Python backend repo and a separate React frontend repo), each repository exports its manifest in CI, publishes the JSON artifact (or checks it into a shared contract store), and runs `toolseam check --strict --format junit --output test-results/toolseam.xml`.
+
+## 5. Break it on purpose
+
+Change `city` from `string` to `integer` on either side and run the check:
+
+```text
+✖ Toolseam Check Failed: 1 issue(s) detected (context: "default")
+[SEAM-INPUT-003] getWeather
+argument "city" type is incompatible.
+```
+
+The command exits with code `1` before the pull request can merge.
+
+- [Mastra adapter](/docs/adapters/mastra/)
+- [Microsoft Agent Framework (.NET)](/docs/adapters/maf-dotnet/)
+- [AI SDK, Python & tools-json](/docs/adapters/ai-sdk-and-python/)
+- [Guarantees & Limits](/docs/guarantees-and-limits/)
