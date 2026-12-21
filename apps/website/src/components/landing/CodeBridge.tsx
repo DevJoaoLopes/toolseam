@@ -152,7 +152,7 @@ export default function CodeBridge() {
           <div className="code-bridge-panel">
             <div className="code-bridge-meta">
               <code>frontend-tools.tsx · @toolseam/core/builders</code>
-              <span>Works with Zod 4, Valibot, or any Standard JSON Schema.</span>
+              <span>Works with Zod 3, Zod 4, Valibot, or any Standard JSON Schema.</span>
             </div>
             <pre className="code-bridge-pre">
               <code>{consumerSnippet}</code>

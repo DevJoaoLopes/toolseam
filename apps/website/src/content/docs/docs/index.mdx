@@ -32,7 +32,7 @@ Downloading sample JSON proves the CLI works locally, but in production **never 
 
 ### Declare frontend contracts once (React + Standard Schema)
 
-Declare each frontend or rendered backend tool once with `defineToolContract` from `@toolseam/core/builders` (works with Zod 4, Valibot, or any Standard JSON Schema). Spread `tool` into CopilotKit v2 `useFrontendTool` (or `useRenderTool`) and pass `requirement` to `createConsumerExpectations`:
+Declare each frontend or rendered backend tool once with `defineToolContract` from `@toolseam/core/builders` (works with Zod 3, Zod 4, Valibot, or any Standard JSON Schema). Spread `tool` into CopilotKit v2 `useFrontendTool` (or `useRenderTool`) and pass `requirement` to `createConsumerExpectations`:
 
 ```ts
 const getWeather = defineToolContract({
@@ -53,7 +53,7 @@ Run the check using the installed package binary:
 <DocsCommand id="docs-check" />
 
 {releaseInfo.version === "unreleased"
-  ? "Once 1.0.0-beta.1 is published on npm, run ad-hoc checks without installing locally:"
+  ? "To run an ad-hoc check against the published 1.0.0-beta.1 npm package without installing locally:"
   : "For ad-hoc execution without installing the package locally:"}
 
 <DocsCommand id="docs-dlx" />

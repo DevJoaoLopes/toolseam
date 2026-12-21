@@ -10,11 +10,11 @@ This walkthrough wires one small booking assistant from scratch to a failing-on-
 | `getWeather` | `backend` | The agent executes it; the UI renders the returned data. |
 | `confirmBooking` | `frontend` | The agent invokes it; the browser renders a confirmation and returns the answer. |
 
-> The complete executable source for this guide lives in [`docs/guides/end-to-end.md`](https://github.com/DevJoaoLopes/toolseam/blob/main/docs/guides/end-to-end.md) and every runnable block is verified automatically in CI by `pnpm test:docs` in a clean temporary project.
+> The complete executable source for this guide lives in [`docs/guides/end-to-end.md`](https://github.com/DevJoaoLopes/toolseam/blob/main/docs/guides/end-to-end.md) — including the `pnpm` workspace monorepo and backend-rendered (`useRenderTool`) recipe — and every runnable block is verified automatically in CI by `pnpm test:docs` in a clean temporary project.
 
 ## 1. Declare frontend contracts once
 
-Use `defineToolContract` from `@toolseam/core/builders` with Zod 4 (or any Standard JSON Schema) so the runtime UI hook and the CI consumer manifest share one schema object:
+Use `defineToolContract` from `@toolseam/core/builders` with Zod 3, Zod 4, or any Standard JSON Schema so the runtime UI hook and the CI consumer manifest share one schema object:
 
 ```ts
 import { defineToolContract } from "@toolseam/core/builders";
