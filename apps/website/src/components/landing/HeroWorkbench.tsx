@@ -1,18 +1,26 @@
 import Velaris from "@/components/ui/velaris";
+import { type WorkbenchScenarioId, workbenchScenarios } from "@/data/workbench-scenarios";
 import { useState } from "react";
 
-type WorkbenchMode = "drift" | "sync";
+function lineClass(tone?: "muted" | "fail" | "pass"): string {
+  if (tone === "fail") return "wb-line wb-line-fail";
+  if (tone === "pass") return "wb-line wb-line-pass";
+  if (tone === "muted") return "wb-line wb-line-muted";
+  return "wb-line";
+}
 
 export default function HeroWorkbench() {
-  const [mode, setMode] = useState<WorkbenchMode>("drift");
-  const isDrift = mode === "drift";
+  const [scenarioId, setScenarioId] = useState<WorkbenchScenarioId>("result-drift");
+  const scenario =
+    workbenchScenarios.find((item) => item.id === scenarioId) ?? workbenchScenarios[0];
+  const isPass = scenario.status === "pass";
 
   return (
     <div
       className="workbench-stage"
       data-stage-theme="dark"
       data-testid="hero-workbench"
-      data-mode={mode}
+      data-mode={scenario.id}
     >
       <Velaris speed={0.42} grain={0.22} scale={1.12}>
         <div className="workbench-chrome">
@@ -22,31 +30,28 @@ export default function HeroWorkbench() {
               <span />
               <span />
             </span>
-            <span>toolseam check · ag-ui@0.1</span>
+            <span>toolseam check --strict</span>
           </div>
           <fieldset
             className="workbench-toggle"
-            aria-label="Contract state simulation"
+            aria-label="Verified contract scenarios"
             data-testid="workbench-toggle"
           >
-            <button
-              type="button"
-              className="workbench-toggle-btn"
-              aria-pressed={isDrift}
-              data-active-state={isDrift ? "drift" : undefined}
-              onClick={() => setMode("drift")}
-            >
-              Break contract · exit 1
-            </button>
-            <button
-              type="button"
-              className="workbench-toggle-btn"
-              aria-pressed={!isDrift}
-              data-active-state={!isDrift ? "sync" : undefined}
-              onClick={() => setMode("sync")}
-            >
-              In sync · exit 0
-            </button>
+            {workbenchScenarios.map((item) => {
+              const active = item.id === scenario.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="workbench-toggle-btn"
+                  aria-pressed={active}
+                  data-active-state={active ? (item.status === "pass" ? "sync" : "drift") : undefined}
+                  onClick={() => setScenarioId(item.id)}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </fieldset>
         </div>
 
@@ -58,15 +63,11 @@ export default function HeroWorkbench() {
             </div>
             <pre className="workbench-code">
               <code>
-                <span className="wb-line wb-line-muted">{'"tool": "getOrder",'}</span>
-                <span className="wb-line wb-line-muted">{'"returns": {'}</span>
-                <span className="wb-line">{'  "id": { "type": "string" },'}</span>
-                <span className={isDrift ? "wb-line wb-line-fail" : "wb-line wb-line-pass"}>
-                  {isDrift
-                    ? '  "amount": { "type": "number" }  // renamed'
-                    : '  "total": { "type": "number" }   // matched'}
-                </span>
-                <span className="wb-line wb-line-muted">{"}"}</span>
+                {scenario.providerLines.map((line) => (
+                  <span key={`${scenario.id}-p-${line.text}`} className={lineClass(line.tone)}>
+                    {line.text}
+                  </span>
+                ))}
               </code>
             </pre>
           </section>
@@ -78,15 +79,11 @@ export default function HeroWorkbench() {
             </div>
             <pre className="workbench-code">
               <code>
-                <span className="wb-line wb-line-muted">{'"requires": "getOrder",'}</span>
-                <span className="wb-line wb-line-muted">{'"expectedReturns": {'}</span>
-                <span className="wb-line">{'  "id": { "type": "string" },'}</span>
-                <span className={isDrift ? "wb-line wb-line-fail" : "wb-line wb-line-pass"}>
-                  {isDrift
-                    ? '  "total": { "type": "number" }   // missing'
-                    : '  "total": { "type": "number" }   // verified'}
-                </span>
-                <span className="wb-line wb-line-muted">{"}"}</span>
+                {scenario.consumerLines.map((line) => (
+                  <span key={`${scenario.id}-c-${line.text}`} className={lineClass(line.tone)}>
+                    {line.text}
+                  </span>
+                ))}
               </code>
             </pre>
           </section>
@@ -94,18 +91,12 @@ export default function HeroWorkbench() {
 
         <div className="workbench-cli" aria-live="polite" data-testid="workbench-output">
           <div className="workbench-cli-main">
-            <span className={isDrift ? "wb-badge wb-badge-fail" : "wb-badge wb-badge-pass"}>
-              {isDrift ? "FAIL · exit 1" : "PASS · exit 0"}
+            <span className={isPass ? "wb-badge wb-badge-pass" : "wb-badge wb-badge-fail"}>
+              {scenario.badge}
             </span>
-            <code className="workbench-cli-msg">
-              {isDrift
-                ? "SEAM-RESULT-002 · Missing required result field: total"
-                : "✓ getOrder · Compatible contracts · exit 0"}
-            </code>
+            <code className="workbench-cli-msg">{scenario.cliMessage}</code>
           </div>
-          <span className="workbench-cli-meta">
-            {isDrift ? "1 tool checked · 1 error" : "1 tool checked · 0 diagnostics"}
-          </span>
+          <span className="workbench-cli-meta">{scenario.cliMeta}</span>
         </div>
       </Velaris>
     </div>

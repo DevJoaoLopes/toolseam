@@ -14,19 +14,17 @@ import Layout from "../layouts/Layout.astro";
       Toolseam checks what your agent provides against what your UI needs to run a tool or render
       its result. Runs in CI with agents built in any language or framework.
     </p>
-    <div class="hero-example">
-      <code>FAIL · getOrder</code>
-      <span>
-        The backend renamed <code>total</code> to <code>amount</code>. The UI still requires{" "}
-        <code>total</code>.
-      </span>
-    </div>
     <div class="hero-actions">
       <a class="button" href="/docs/">Get started <span aria-hidden="true">↗</span></a>
       <a class="button secondary" href="https://github.com/DevJoaoLopes/toolseam">
         View on GitHub <span aria-hidden="true">↗</span>
       </a>
     </div>
+    <ul class="hero-guarantees" aria-label="Toolseam execution guarantees">
+      <li>Zero LLM calls</li>
+      <li>Deterministic in ms</li>
+      <li>Dev-only · zero runtime footprint</li>
+    </ul>
     <HeroWorkbench client:load />
     <p class="ecosystem-caption">
       Mastra and Agent Framework reach your interface through AG&#8209;UI. Toolseam checks the two
@@ -35,7 +33,7 @@ import Layout from "../layouts/Layout.astro";
     <Ecosystem />
     <FrameworkGrid />
     <a class="scroll-cue" href="#contract-story">
-      SCROLL TO BREAK THE CONTRACT <span aria-hidden="true">↓</span>
+      HOW HTTP 200 BREAKS A UI SILENTLY <span aria-hidden="true">↓</span>
     </a>
   </section>
 

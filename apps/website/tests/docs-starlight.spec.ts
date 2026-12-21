@@ -141,7 +141,7 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   expect(unquotedHrefs.every((href) => href.startsWith("/docs/"))).toBe(true);
   expect(unquotedHrefs.some((href) => href === "/" || href === "/index.html")).toBe(false);
 
-  await searchInput.fill("Small contracts. Better conversations.");
+  await searchInput.fill('"Deterministic tool contracts for AI agents and UIs."');
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /No results|0 results/i,
   );

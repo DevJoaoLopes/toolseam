@@ -53,7 +53,7 @@ test("landing uses Geist Variable and JetBrains Mono Variable without loading So
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toContainText("your AI agent and UI");
   await expect(heading.locator("em")).toHaveCSS("font-family", /Geist Variable/i);
-  await expect(page.locator(".hero-example > code")).toHaveCSS(
+  await expect(page.getByTestId("workbench-output").locator("code")).toHaveCSS(
     "font-family",
     /JetBrains Mono Variable/i,
   );
