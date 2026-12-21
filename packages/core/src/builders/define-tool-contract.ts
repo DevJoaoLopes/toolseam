@@ -6,7 +6,9 @@ import type {
 } from "../contracts/types.js";
 import { toJsonSchema } from "../standard-schema/to-json-schema.js";
 
-export type ToolContractSchema = StandardSchemaV1 & StandardJSONSchemaV1;
+export type ToolContractSchema =
+  | (StandardSchemaV1 & StandardJSONSchemaV1)
+  | (StandardSchemaV1 & { readonly _def: { readonly typeName: string } });
 
 export interface DefineToolContractInput<
   P extends ToolContractSchema,
