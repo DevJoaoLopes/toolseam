@@ -12,11 +12,14 @@ This package contains the `toolseam` CLI and the library (parsers, compatibility
 
 ## Install
 
+Requires Node.js 22.12 or later. Install the published `1.0.0-beta.1` prerelease as an exact development dependency:
+
 ```bash
 npm install --save-dev --save-exact @toolseam/core@1.0.0-beta.1
+npx --no-install toolseam --version
 ```
 
-Requires Node.js 22.12 or later.
+The CLI should report `1.0.0-beta.1`. Use this exact pin for reproducible installs, or explicitly select `@toolseam/core@next` to try the current beta. Avoid relying on `latest`: npm can assign it to the first published version even when that version is a prerelease.
 
 ## Check
 

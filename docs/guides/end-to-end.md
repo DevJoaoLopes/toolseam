@@ -16,7 +16,7 @@ When the backend renames an argument or drops a result field, the stream still a
  (Mastra or .NET)
 ```
 
-Every command and code block in this guide is run by `pnpm test:docs` (`scripts/docs/guide.test.mjs`) in a clean project. Blocks marked below as "not run" say why.
+`pnpm test:docs` (`scripts/docs/guide.test.mjs`) verifies this guide in a clean project using tarballs built from the checkout. Blocks marked below as "not run" say why.
 
 ## 1. Prerequisites and install
 
@@ -24,13 +24,19 @@ Every command and code block in this guide is run by `pnpm test:docs` (`scripts/
 - A project with `"type": "module"` in `package.json`.
 - Optional: the .NET SDK 10 for the .NET backend path (section 4).
 
-Install the packages and the tools this guide uses (Zod 4 or any Standard JSON Schema library works):
+Install the published Toolseam beta packages from npm as exact development dependencies:
 
 ```bash notest
-npm install --save-dev @toolseam/core @toolseam/mastra
+npm install --save-dev --save-exact @toolseam/core@1.0.0-beta.1 @toolseam/mastra@1.0.0-beta.1
 ```
 
-*Not run: the packages are not on npm yet (`1.0.0-beta.1` is in preparation).* Until the first release, build the tarballs from this repository into a `vendor/toolseam/` folder in your project and install them from there. These two blocks are run as written by the guide test, with `TOOLSEAM_REPO` pointing at a checkout of this repository and `TOOLSEAM_PACK_DIR` at your project's `vendor/toolseam` folder (for example `export TOOLSEAM_PACK_DIR="$PWD/vendor/toolseam"` from the project):
+Both versions are prereleases. Pin the versions above to follow this guide; use the `next` tag on both packages if you want the current beta instead of relying on npm's default `latest`.
+
+*Not run by the guide test: it installs local tarballs so CI can exercise the candidate before publication.*
+
+### Alternative: install from prepublication tarballs
+
+To test an unpublished checkout, build the tarballs from this repository into your project's `vendor/toolseam/` folder. Set `TOOLSEAM_REPO` to the path to the checkout and `TOOLSEAM_PACK_DIR` to the absolute path of your project's `vendor/toolseam` folder (for example, `export TOOLSEAM_PACK_DIR="$PWD/vendor/toolseam"` from the project):
 
 ```bash setup
 cd "$TOOLSEAM_REPO"
@@ -45,10 +51,17 @@ Then, in your project:
 
 ```bash run
 npm install --save-dev ./vendor/toolseam/toolseam-core-*.tgz ./vendor/toolseam/toolseam-mastra-*.tgz
-npm install --save-dev @mastra/core@^1.29.0 zod@^4 typescript tsx @types/node@^22
 ```
 
-`package-lock.json` now points at `vendor/toolseam/`. Commit `vendor/toolseam/` together with `package.json` and `package-lock.json`, so `npm ci` works in a fresh checkout and in CI (section 6). Once `1.0.0-beta.1` is on npm, install the registry versions instead and delete `vendor/toolseam/`.
+For a project that uses tarballs in CI, commit `vendor/toolseam/` along with `package.json` and `package-lock.json` so `npm ci` can find the files in a fresh checkout.
+
+### Install the remaining dependencies
+
+After either Toolseam install path, install the other tools this guide uses (Zod 4 or any Standard JSON Schema library works):
+
+```bash run
+npm install --save-dev @mastra/core@^1.29.0 zod@^4 typescript tsx @types/node@^22
+```
 
 Add a minimal `tsconfig.json`:
 
@@ -355,7 +368,7 @@ jobs:
       - run: npm run test:contracts
 ```
 
-`npm ci` installs `@toolseam/core` and `@toolseam/mastra` from the `vendor/toolseam/` tarballs committed in section 1; without them, it fails before the check runs. The guide test parses this file and checks that every `run:` step is `npm ci` or a script above, and it runs `npm ci` and `npm run test:contracts` on a fresh copy of the project with an empty npm cache. If the backend and the frontend live in two repositories, each side generates its own manifest in its own CI; the check needs both files, so publish one of them (for example as a build artifact or a file in a shared repository) and run `toolseam check` where both are available. A shared-repository setup is not covered here.
+`npm ci` installs the versions recorded in `package-lock.json` from npm, or from the committed `vendor/toolseam/` tarballs if you chose the prepublication path. The guide test parses this file and checks that every `run:` step is `npm ci` or a script above, and it runs `npm ci` and `npm run test:contracts` on a fresh copy of the project with an empty npm cache. If the backend and the frontend live in two repositories, each side generates its own manifest in its own CI; the check needs both files, so publish one of them (for example as a build artifact or a file in a shared repository) and run `toolseam check` where both are available. A shared-repository setup is not covered here.
 
 ### See it fail
 
