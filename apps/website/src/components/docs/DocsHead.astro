@@ -1,8 +1,8 @@
 ---
 import Default from "@astrojs/starlight/components/Head.astro";
 
-const isNotFound = Astro.locals.starlightRoute.id === "404";
+const { id } = Astro.locals.starlightRoute;
 ---
 
 <Default />
-{isNotFound && <link rel="alternate" type="text/markdown" href="/404.md" />}
+<link rel="alternate" type="text/markdown" href={`/${id}.md`} />
