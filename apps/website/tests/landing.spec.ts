@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { hasPublishedRelease, setupPrompt } from "../src/lib/setup-prompt";
 
 for (const width of [360, 390, 768, 1024, 1440]) {
   test(`landing at ${width}px has loaded artwork and no overflow`, async ({ page }, testInfo) => {
@@ -113,11 +114,19 @@ test("reduced motion uses the static narrative", async ({ page }) => {
 test("without JavaScript the workbench, narrative, and quickstart are readable", async ({
   browser,
   baseURL,
+  request,
 }) => {
+  const release = await (await request.get("/version.json")).json();
+  const published = hasPublishedRelease(release);
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.getByTestId("workbench-output")).toContainText("SEAM-RESULT-002");
+  if (published) {
+    await expect(
+      page.getByRole("button", { name: "Onboard your agent to Toolseam", exact: true }),
+    ).toBeVisible();
+  }
   await expect(page.locator("#how-it-works")).toContainText("exportProviderManifest");
   await expect(page.locator("#how-it-works")).toContainText("defineToolContract");
   await expect(page.locator(".static-story")).toBeVisible();
@@ -128,6 +137,171 @@ test("without JavaScript the workbench, narrative, and quickstart are readable",
   );
   await expect(page.locator(".code-block").first()).toBeVisible();
   await context.close();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`published landing hero copies exact setup prompt with five harness icons and passes Axe (${colorScheme})`, async ({
+    context,
+    page,
+    request,
+  }) => {
+    const release = await (await request.get("/version.json")).json();
+    test.skip(!hasPublishedRelease(release), "Requires a release build");
+    const { version } = release;
+
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+
+    const hero = page.locator("section.hero");
+    const button = hero.getByRole("button", {
+      name: "Onboard your agent to Toolseam",
+      exact: true,
+    });
+    await expect(button).toHaveCount(1);
+    await expect(button).toBeVisible();
+    const icons = button.locator("[data-harness-icons] svg");
+    await expect(icons).toHaveCount(5);
+    for (const icon of await icons.all()) {
+      await expect(icon).toHaveAttribute("aria-hidden", "true");
+    }
+    await expect(
+      hero.locator("astro-island").filter({
+        has: page.getByRole("button", { name: "Onboard your agent to Toolseam", exact: true }),
+      }),
+    ).not.toHaveAttribute("ssr", "");
+
+    const workbenchBox = await page.getByTestId("hero-workbench").boundingBox();
+    expect(workbenchBox).not.toBeNull();
+    if (workbenchBox) {
+      expect(workbenchBox.y + workbenchBox.height).toBeLessThanOrEqual(960);
+    }
+    const outputBox = await page.getByTestId("workbench-output").boundingBox();
+    expect(outputBox).not.toBeNull();
+    if (outputBox) {
+      expect(outputBox.y + outputBox.height).toBeLessThanOrEqual(960);
+    }
+
+    const beforeBox = await button.boundingBox();
+    expect(beforeBox).not.toBeNull();
+
+    await button.press("Enter");
+    const copiedButton = hero.getByRole("button", { name: "Setup prompt copied", exact: true });
+    await expect(copiedButton).toHaveAttribute("data-copied", "true");
+    await expect(copiedButton).toHaveCSS(
+      "background-color",
+      colorScheme === "light" ? "rgb(236, 253, 245)" : "rgb(5, 40, 31)",
+    );
+    const afterBox = await copiedButton.boundingBox();
+    expect(afterBox).not.toBeNull();
+    if (beforeBox && afterBox) {
+      expect(Math.abs(afterBox.width - beforeBox.width)).toBeLessThanOrEqual(1);
+    }
+
+    await expect(hero.getByRole("status", { name: "Setup prompt copy status" })).toHaveText(
+      "Copied",
+    );
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(setupPrompt(version));
+    const copiedPins = Array.from(
+      copied.matchAll(/@toolseam\/(?:core|mastra)@[^"'\s`]+/g),
+      (match) => match[0].replace(/[.,;]+$/, ""),
+    );
+    expect(copiedPins).toEqual([`@toolseam/core@${version}`, `@toolseam/mastra@${version}`]);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(
+        hero.getByRole("button", { name: /Onboard your agent to Toolseam|Setup prompt copied/ }),
+      ).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+        .toBe(true);
+    }
+  });
+}
+
+test("published landing setup prompt resets after timeout, re-announces, and surfaces clipboard errors", async ({
+  context,
+  page,
+  request,
+}) => {
+  const release = await (await request.get("/version.json")).json();
+  test.skip(!hasPublishedRelease(release), "Requires a release build");
+
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+
+  const hero = page.locator("section.hero");
+  const button = hero.getByRole("button", {
+    name: "Onboard your agent to Toolseam",
+    exact: true,
+  });
+  await expect(
+    hero.locator("astro-island").filter({
+      has: page.getByRole("button", { name: "Onboard your agent to Toolseam", exact: true }),
+    }),
+  ).not.toHaveAttribute("ssr", "");
+
+  await button.click();
+  await expect(hero.getByRole("status", { name: "Setup prompt copy status" })).toHaveText("Copied");
+  await expect(button).toHaveAttribute("data-copied", "false", { timeout: 5000 });
+  await expect(hero.getByRole("status", { name: "Setup prompt copy status" })).toHaveText("");
+
+  await button.click();
+  await expect(
+    hero.getByRole("button", { name: "Setup prompt copied", exact: true }),
+  ).toHaveAttribute("data-copied", "true");
+  await expect(hero.getByRole("status", { name: "Setup prompt copy status" })).toHaveText("Copied");
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: () => Promise.reject(new Error("denied")),
+      },
+    });
+  });
+
+  await hero.locator(".copy-prompt-pill").click();
+  const errorStatus = hero.getByRole("status", { name: "Setup prompt copy status" });
+  await expect(errorStatus).toBeVisible();
+  await expect(errorStatus).toHaveText("Could not copy the setup prompt.");
+  await expect(button).toHaveAttribute("data-copied", "false");
+
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.setViewportSize({ width: 360, height: 844 });
+  await expect(errorStatus).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+});
+
+test("landing hero omits the setup prompt when release metadata is absent or incomplete", async ({
+  page,
+  request,
+}) => {
+  const release = await (await request.get("/version.json")).json();
+  test.skip(hasPublishedRelease(release), "Requires a build without complete release metadata");
+
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
+  const html = await response?.text();
+  expect(html).not.toContain("Onboard your agent to Toolseam");
+  await expect(page.getByRole("button", { name: "Onboard your agent to Toolseam" })).toHaveCount(0);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

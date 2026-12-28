@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { setupPrompt } from "../src/lib/setup-prompt";
+import { hasPublishedRelease, setupPrompt } from "../src/lib/setup-prompt";
 
 test("docs at /docs/ uses Starlight sidebar, search, Install heading, and theme selector", async ({
   page,
@@ -62,8 +62,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     page,
     request,
   }) => {
-    const { version, releaseTag } = await (await request.get("/version.json")).json();
-    test.skip(version === "unreleased" || releaseTag !== `v${version}`, "Requires a release build");
+    const release = await (await request.get("/version.json")).json();
+    test.skip(!hasPublishedRelease(release), "Requires a release build");
+    const { version } = release;
 
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -72,9 +73,18 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
 
-    const button = page.getByRole("button", { name: "Copy setup prompt", exact: true });
+    const button = page.getByRole("button", {
+      name: "Onboard your agent to Toolseam",
+      exact: true,
+    });
     await expect(button).toHaveCount(1);
     await expect(button).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy setup prompt" })).toHaveCount(0);
+    const icons = button.locator("[data-harness-icons] svg");
+    await expect(icons).toHaveCount(5);
+    for (const icon of await icons.all()) {
+      await expect(icon).toHaveAttribute("aria-hidden", "true");
+    }
     await expect(page.locator("astro-island").filter({ has: button })).not.toHaveAttribute(
       "ssr",
       "",
@@ -83,7 +93,22 @@ for (const colorScheme of ["light", "dark"] as const) {
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
 
+    const beforeBox = await button.boundingBox();
+    expect(beforeBox).not.toBeNull();
+
     await button.press("Enter");
+    const copiedButton = page.getByRole("button", { name: "Setup prompt copied", exact: true });
+    await expect(copiedButton).toHaveAttribute("data-copied", "true");
+    await expect(copiedButton).toHaveCSS(
+      "background-color",
+      colorScheme === "light" ? "rgb(236, 253, 245)" : "rgb(5, 40, 31)",
+    );
+    const afterBox = await copiedButton.boundingBox();
+    expect(afterBox).not.toBeNull();
+    if (beforeBox && afterBox) {
+      expect(Math.abs(afterBox.width - beforeBox.width)).toBeLessThanOrEqual(1);
+    }
+
     await expect(page.getByRole("status", { name: "Setup prompt copy status" })).toHaveText(
       "Copied",
     );
@@ -103,27 +128,57 @@ for (const colorScheme of ["light", "dark"] as const) {
       .analyze();
     expect(results.violations).toEqual([]);
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(button).toBeVisible();
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
+    for (const width of [360, 390, 768, 1024]) {
+      await page.setViewportSize({ width, height: 844 });
+      const activeButton = page.getByRole("button", {
+        name: /Onboard your agent to Toolseam|Setup prompt copied/,
+      });
+      await expect(activeButton).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+        .toBe(true);
+      const labelBox = await activeButton.locator(".copy-prompt-label").boundingBox();
+      const harnesses = activeButton.locator("[data-harness-icons]");
+      const harnessesBox = await harnesses.boundingBox();
+      expect(labelBox).not.toBeNull();
+      expect(harnessesBox).not.toBeNull();
+      if (labelBox && harnessesBox && harnessesBox.y >= labelBox.y + labelBox.height - 2) {
+        await expect(harnesses).toHaveCSS("border-left-width", "0px");
+      }
+    }
   });
 }
+
+test("published Install docs respect reduced motion on the setup prompt pill", async ({
+  page,
+  request,
+}) => {
+  const release = await (await request.get("/version.json")).json();
+  test.skip(!hasPublishedRelease(release), "Requires a release build");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/docs/#install");
+  const button = page.getByRole("button", {
+    name: "Onboard your agent to Toolseam",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  await expect(button).toHaveCSS("transition-duration", "0s");
+});
 
 test("Install docs omit the setup prompt when release metadata is absent or incomplete", async ({
   page,
   request,
 }) => {
-  const { version, releaseTag } = await (await request.get("/version.json")).json();
-  test.skip(
-    version !== "unreleased" && releaseTag === `v${version}`,
-    "Requires a build without complete release metadata",
-  );
+  const release = await (await request.get("/version.json")).json();
+  test.skip(hasPublishedRelease(release), "Requires a build without complete release metadata");
 
   const response = await page.goto("/docs/#install");
   expect(response?.status()).toBe(200);
-  expect(await response?.text()).not.toContain("Copy setup prompt");
+  const html = await response?.text();
+  expect(html).not.toContain("Onboard your agent to Toolseam");
+  expect(html).not.toContain("Copy setup prompt");
+  await expect(page.getByRole("button", { name: "Onboard your agent to Toolseam" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Copy setup prompt" })).toHaveCount(0);
 });
 

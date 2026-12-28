@@ -1,3 +1,7 @@
+export function hasPublishedRelease(info: { version: string; releaseTag: string }): boolean {
+  return info.version !== "unreleased" && info.releaseTag === `v${info.version}`;
+}
+
 export function setupPrompt(version: string): string {
   return [
     `Add Toolseam to this project. Install @toolseam/core@${version} as an exact development dependency using this project's package manager.`,

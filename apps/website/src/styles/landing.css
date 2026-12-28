@@ -1,6 +1,6 @@
 .hero {
   text-align: center;
-  padding-top: 44px;
+  padding-top: 32px;
   padding-bottom: 40px;
 }
 
@@ -39,7 +39,7 @@
   line-height: 1.02;
   letter-spacing: -0.04em;
   font-weight: 600;
-  margin: 18px auto 16px;
+  margin: 14px auto 12px;
   max-width: 920px;
   text-wrap: balance;
 }
@@ -72,7 +72,7 @@ h2 em {
   justify-content: center;
   align-items: center;
   gap: 8px 18px;
-  margin: 16px auto 0;
+  margin: 12px auto 0;
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
@@ -100,7 +100,13 @@ h2 em {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 16px;
+}
+
+.hero-setup-prompt {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
 }
 
 .button {
@@ -250,7 +256,7 @@ h2 {
 
 @container (max-width: 700px) {
   .hero {
-    padding-top: 48px;
+    padding-top: 32px;
   }
 
   .hero-guarantees {
