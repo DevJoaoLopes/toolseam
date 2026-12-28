@@ -466,7 +466,7 @@ jobs:
   deploy-site:
     name: Deploy Website
     needs: publish
-    if: needs.publish.outputs.published == 'true' && vars.NPM_PUBLISH_ENABLED == 'true'
+    if: always() && needs.publish.result == 'success' && needs.publish.outputs.published == 'true' && vars.NPM_PUBLISH_ENABLED == 'true'
     uses: ./.github/workflows/deploy-website.yml
     with:
       site-sha: ${{ needs.publish.outputs.sha }}

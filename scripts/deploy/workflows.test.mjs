@@ -146,6 +146,38 @@ test("deploy-website.yml: verifies ancestry, inputs, quality gates, candidate de
     );
   }
 
+  const toolingCheckoutIndex = steps.findIndex(
+    (step) => step.name === "Checkout trusted Pages tooling",
+  );
+  const keepToolingIndex = steps.findIndex(
+    (step) => step.name === "Keep Pages tooling outside the candidate checkout",
+  );
+  const candidateCheckoutIndex = steps.findIndex(
+    (step) => step.name === "Checkout candidate commit",
+  );
+  assert.ok(
+    toolingCheckoutIndex >= 0 &&
+      toolingCheckoutIndex < keepToolingIndex &&
+      keepToolingIndex < candidateCheckoutIndex,
+  );
+  const toolingPath = steps[toolingCheckoutIndex].with?.path;
+  assert.ok(
+    typeof toolingPath === "string" &&
+      toolingPath.length > 0 &&
+      toolingPath !== "." &&
+      !toolingPath.startsWith("/"),
+    "Sparse Pages tooling checkout must use an isolated subdirectory path",
+  );
+  assert.equal(steps[candidateCheckoutIndex].with?.path, undefined);
+  assert.ok(
+    steps[keepToolingIndex].run.includes(`cp ${toolingPath}/scripts/deploy/pages.mjs`),
+    "Keep Pages tooling step must copy pages.mjs from the isolated checkout path",
+  );
+  assert.ok(
+    steps[keepToolingIndex].run.includes(`rm -rf ${toolingPath}`),
+    "Keep Pages tooling step must remove the isolated checkout directory before candidate checkout",
+  );
+
   // Ancestry check against origin/main
   assert.match(raw, /git merge-base --is-ancestor/);
   assert.match(raw, /origin\/main/);
@@ -369,6 +401,8 @@ test("release.yml: publishes outputs and triggers downstream deploy-site job whe
   const deploySiteJob = doc.jobs?.["deploy-site"];
   assert.ok(deploySiteJob, "Must define deploy-site job");
   assert.equal(deploySiteJob.needs, "publish");
+  assert.match(deploySiteJob.if, /\balways\(\)/);
+  assert.match(deploySiteJob.if, /needs\.publish\.result == 'success'/);
   assert.match(
     deploySiteJob.if,
     /needs\.publish\.outputs\.published == 'true' && vars\.NPM_PUBLISH_ENABLED == 'true'/,
