@@ -51,6 +51,9 @@ test("docs at /docs/ uses Starlight sidebar, search, Install heading, and theme 
   await expect(installHeading).toBeVisible();
   await expect(installHeading).toHaveAttribute("id", "install");
   await expect(page.locator(".docs-button").first()).toHaveCSS("text-decoration-line", "none");
+  await expect(page.getByText("Bounded Zod 3 support starts in")).toContainText(
+    "1.0.0-beta.2; it is not available in beta.1",
+  );
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -84,7 +87,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page.getByRole("status", { name: "Setup prompt copy status" })).toHaveText(
       "Copied",
     );
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(setupPrompt(version));
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(setupPrompt(version));
+    expect(copied).toContain(`@toolseam/core@${version} as an exact development dependency`);
+    expect(copied).toContain(`@toolseam/mastra@${version} as an exact development dependency`);
+    expect(copied).toContain("Use the exact Toolseam version selected above throughout");
+    const copiedPins = Array.from(
+      copied.matchAll(/@toolseam\/(?:core|mastra)@[^"'\s`]+/g),
+      (match) => match[0].replace(/[.,;]+$/, ""),
+    );
+    expect(copiedPins).toEqual([`@toolseam/core@${version}`, `@toolseam/mastra@${version}`]);
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

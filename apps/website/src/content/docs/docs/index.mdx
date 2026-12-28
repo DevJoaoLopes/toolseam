@@ -32,7 +32,7 @@ Downloading sample JSON proves the CLI works locally, but in production **never 
 
 ### Declare frontend contracts once (React + Standard Schema)
 
-Declare each frontend or rendered backend tool once with `defineToolContract` from `@toolseam/core/builders` (works with Zod 3, Zod 4, Valibot, or any Standard JSON Schema). Spread `tool` into CopilotKit v2 `useFrontendTool` (or `useRenderTool`) and pass `requirement` to `createConsumerExpectations`:
+Declare each frontend or rendered backend tool once with `defineToolContract` from `@toolseam/core/builders` (works with Zod 4, Valibot, or another Standard JSON Schema library). Bounded Zod 3 support starts in `1.0.0-beta.2`; it is not available in beta.1. See the [tested schema versions and limits](https://github.com/DevJoaoLopes/toolseam/blob/main/packages/core/README.md#schema-compatibility). Spread `tool` into CopilotKit v2 `useFrontendTool` (or `useRenderTool`) and pass `requirement` to `createConsumerExpectations`:
 
 ```ts
 const getWeather = defineToolContract({
