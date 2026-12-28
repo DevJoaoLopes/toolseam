@@ -1,6 +1,6 @@
 {
   "name": "@toolseam/mastra",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Export Toolseam provider manifests from Mastra agents",
   "license": "MIT",
   "author": "João Victor Lopes (https://github.com/DevJoaoLopes)",

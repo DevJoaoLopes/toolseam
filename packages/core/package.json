@@ -1,6 +1,6 @@
 {
   "name": "@toolseam/core",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Consumer-driven contract tests for the tools between AI agents and the UI that executes or renders them",
   "license": "MIT",
   "author": "João Victor Lopes (https://github.com/DevJoaoLopes)",
