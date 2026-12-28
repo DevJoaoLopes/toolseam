@@ -199,7 +199,7 @@ jobs:
           node scripts/release/pack-inspect.mjs packages/core
           PACK_OUTPUT=$(npm pack --json --pack-destination dist-package ./packages/core)
           TARBALL_NAME=$(node -e "console.log(JSON.parse(process.argv[2] || process.argv[1])[0].filename)" "$PACK_OUTPUT")
-          TARBALL_PATH="dist-package/$TARBALL_NAME"
+          TARBALL_PATH="./dist-package/$TARBALL_NAME"
           VERSION="${{ steps.verify_release.outputs.version }}"
 
           INTEGRITY=$(node scripts/release/publish-decision.mjs sri-hash "$TARBALL_PATH")
@@ -215,7 +215,7 @@ jobs:
           node scripts/release/pack-inspect.mjs packages/mastra
           pnpm --filter @toolseam/mastra pack --pack-destination dist-package
           MASTRA_TARBALL_NAME="toolseam-mastra-$VERSION.tgz"
-          MASTRA_TARBALL_PATH="dist-package/$MASTRA_TARBALL_NAME"
+          MASTRA_TARBALL_PATH="./dist-package/$MASTRA_TARBALL_NAME"
           MASTRA_INTEGRITY=$(node scripts/release/publish-decision.mjs sri-hash "$MASTRA_TARBALL_PATH")
           echo "mastra_tarball_name=$MASTRA_TARBALL_NAME" >> "$GITHUB_OUTPUT"
           echo "mastra_tarball_path=$MASTRA_TARBALL_PATH" >> "$GITHUB_OUTPUT"

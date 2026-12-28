@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -94,5 +96,58 @@ test("published packages list types first in exports and declare sideEffects fal
     for (const [subpath, target] of Object.entries(pkg.exports)) {
       assert.equal(Object.keys(target)[0], "types", `${file} exports["${subpath}"]`);
     }
+  }
+});
+
+test("release.yml passes local tarball paths that npm publish resolves without git shorthand", () => {
+  const publish = readWorkflow("release.yml").jobs.publish;
+  const packStep = publish.steps.find((step) => step.id === "pack");
+  assert.ok(packStep?.run, "release.yml must define a pack step");
+
+  const coreMatch = packStep.run.match(/^\s*TARBALL_PATH="([^"]+)"$/m);
+  const mastraMatch = packStep.run.match(/^\s*MASTRA_TARBALL_PATH="([^"]+)"$/m);
+  assert.ok(coreMatch, "pack step must assign TARBALL_PATH");
+  assert.ok(mastraMatch, "pack step must assign MASTRA_TARBALL_PATH");
+
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), "toolseam-publish-path-"));
+  try {
+    const env = {
+      ...process.env,
+      GIT_SSH_COMMAND: "false",
+      npm_config_audit: "false",
+      npm_config_cache: path.join(tempDir, ".npm-cache"),
+      npm_config_fund: "false",
+      npm_config_update_notifier: "false",
+    };
+    mkdirSync(path.join(tempDir, "pkg"));
+    mkdirSync(path.join(tempDir, "dist-package"));
+    writeFileSync(
+      path.join(tempDir, "pkg", "package.json"),
+      JSON.stringify({ name: "@toolseam/path-check", version: "1.0.0-beta.2" }),
+    );
+    execFileSync("npm", ["pack", "--pack-destination", "dist-package", "./pkg"], {
+      cwd: tempDir,
+      env,
+      stdio: "pipe",
+    });
+    const tarballName = readdirSync(path.join(tempDir, "dist-package")).find((name) =>
+      name.endsWith(".tgz"),
+    );
+    assert.ok(tarballName, "expected packed tarball in dist-package");
+
+    for (const [label, template, variable] of [
+      ["TARBALL_PATH", coreMatch[1], "$TARBALL_NAME"],
+      ["MASTRA_TARBALL_PATH", mastraMatch[1], "$MASTRA_TARBALL_NAME"],
+    ]) {
+      const resolved = template.replaceAll(variable, tarballName).replaceAll("$PWD", tempDir);
+      assert.match(resolved, /^(?:\.\/|\/)/, `${label} must be an explicit local path`);
+      execFileSync(
+        "npm",
+        ["publish", resolved, "--dry-run", "--offline", "--access", "public", "--tag", "next"],
+        { cwd: tempDir, env, stdio: "pipe" },
+      );
+    }
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
   }
 });
