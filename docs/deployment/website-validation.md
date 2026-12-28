@@ -12,7 +12,7 @@ The Toolseam website (`apps/website`) keeps deploy credentials out of static bui
   - PR builds run without deploy credentials. After green CI on same-repository PRs targeting `main`, the trusted uploader on `main` publishes static previews to a non-production `pr-<number>` branch; preview responses emit `noindex`. Fork PRs never receive deploy credentials.
   - Production promotions and preview uploads use a dedicated `main`-only GitHub deployment environment (`cloudflare-pages`) with strict read-only permissions and concurrency locking (`toolseam-site-production` for production, per-PR for previews).
 - **Production Gating**:
-  - The Cloudflare Pages project uses Direct Upload without a Git connection or Pages Functions.
+  - The Cloudflare Pages project uses Direct Upload. The trusted workflow stages the Markdown negotiation Function after checking that the uploaded build artifact contains static files.
   - GitHub Actions (`deploy-website.yml`) promotes production after verified npm releases (`release.yml`), CI-verified website-only changes on `main` (`website-main.yml`), or an explicit maintainer dispatch from `main`.
 
 ---

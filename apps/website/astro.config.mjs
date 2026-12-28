@@ -8,6 +8,7 @@ const origin = process.env.SITE_URL || undefined;
 
 const head = [
   { tag: "link", attrs: { rel: "describedby", href: "/llms.txt" } },
+  { tag: "meta", attrs: { name: "is-agentic-site-type", content: "content" } },
   {
     tag: "meta",
     attrs: {

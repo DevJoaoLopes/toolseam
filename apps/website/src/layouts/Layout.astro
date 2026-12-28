@@ -32,6 +32,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="is-agentic-site-type" content="content" />
     <meta name="theme-color" content="#000000" />
     <script is:inline>
       (() => {

@@ -18,7 +18,7 @@ export default defineConfig({
     : {
         command: "node scripts/preview-tests.mjs",
         url: "http://127.0.0.1:4322",
-        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
         env: { ASTRO_TELEMETRY_DISABLED: "1" },
       },
 });

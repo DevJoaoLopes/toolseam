@@ -12,6 +12,7 @@ test("advertises the Markdown overview, agent index, and published CLI in the la
   expect(html).toMatch(/^<!doctype html>/i);
   expect(html).toContain("Toolseam | AI Agent Contract Testing CLI");
   expect(html).toContain("open-source CLI for tool contract testing");
+  expect(html).toContain('name="is-agentic-site-type" content="content"');
 
   const data = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
   expect(data).toBeDefined();
@@ -38,24 +39,172 @@ test("advertises the Markdown overview, agent index, and published CLI in the la
   const overview = await request.get("/index.md", { headers: { Accept: "text/markdown" } });
   expect(overview.status()).toBe(200);
   expect(overview.headers()["content-type"]).toMatch(/^text\/markdown\b/);
-  expect(await overview.text()).toMatch(/^# Toolseam\n[\s\S]+toolseam check/);
+  expect(await overview.text()).toMatch(/^# Test the tools between [\s\S]+toolseam check/);
 });
 
-test("keeps the HTML 404 and points to a Markdown recovery document", async ({ request }) => {
-  const missing = "/__toolseam-missing-discovery-page";
-  for (const accept of ["text/html", "text/markdown", "application/json"]) {
-    const response = await request.get(missing, { headers: { Accept: accept } });
-    expect(response.status()).toBe(404);
-    expect(response.headers()["content-type"]).toMatch(/^text\/html\b/);
-    const html = await response.text();
-    expect(html).toContain("Page not found");
-    expect(html).toContain('rel="alternate" type="text/markdown" href="/404.md"');
+test("negotiates the homepage from Accept and prevents a shared cache mixing the variants", async ({
+  request,
+}) => {
+  for (const [accept, expected] of [
+    ["text/markdown", "markdown"],
+    ["text/html", "html"],
+    ["text/markdown;q=0, */*;q=1", "html"],
+    ["text/markdown;q=0.3, text/html;q=0.6", "html"],
+    ["text/html;q=0.3, text/markdown;q=0.6", "markdown"],
+    ["text/html, text/markdown", "markdown"],
+    ['text/markdown; charset="UTF-8"', "markdown"],
+    ['text/markdown; variant="other, value", text/html', "html"],
+    ["text/html;q=0, text/*;q=0.8", "markdown"],
+    ["text/*", "html"],
+    ["*/*", "html"],
+  ]) {
+    const response = await request.get("/", { headers: { Accept: accept } });
+    expect(response.status(), accept).toBe(200);
+    expect(response.headers()["content-type"], accept).toMatch(new RegExp(`^text/${expected}\\b`));
+    expect(response.headers().vary.toLowerCase().split(/,\s*/), accept).toContain("accept");
+    expect(response.headers()["cache-control"], accept).toBe("no-store");
+    expect(await response.text(), accept).toMatch(
+      expected === "html" ? /^<!doctype html>/i : /^# Test the tools between /,
+    );
   }
 
+  const noAccept = await request.get("/");
+  expect(noAccept.headers()["content-type"]).toMatch(/^text\/html\b/);
+  const conditional = await request.get("/", {
+    headers: { Accept: "text/markdown", "If-None-Match": '"old-html-tag"', Range: "bytes=0-10" },
+  });
+  expect(conditional.status()).toBe(200);
+  expect(conditional.headers()["accept-ranges"]).toBeUndefined();
+  expect(await conditional.text()).toMatch(/^# Test the tools between [\s\S]+toolseam check/);
+  for (const accept of ["application/json", "text/html;q=0, text/markdown;q=0, */*"]) {
+    const unacceptable = await request.get("/", { headers: { Accept: accept } });
+    expect(unacceptable.status()).toBe(406);
+    expect(unacceptable.headers().vary.toLowerCase().split(/,\s*/)).toContain("accept");
+  }
+});
+
+test("returns real 404s in both formats and gives Markdown readers recovery links", async ({
+  request,
+}) => {
   const recovery = await request.get("/404.md", { headers: { Accept: "text/markdown" } });
   expect(recovery.status()).toBe(200);
   expect(recovery.headers()["content-type"]).toMatch(/^text\/markdown\b/);
-  expect(await recovery.text()).toMatch(/^# Page not found\n[\s\S]+\]\(\/llms\.txt\)/);
+  const markdown = await recovery.text();
+  expect(markdown).toMatch(/^# 404\n[\s\S]+Page not found\.[\s\S]+\]\(\/llms\.txt\)/);
+  expect(markdown).toContain("](/docs/)");
+
+  for (const path of [
+    "/__toolseam-missing-discovery-page",
+    "/docs/__missing/",
+    "/__missing.json",
+  ]) {
+    for (const [accept, format] of [
+      ["text/markdown", "markdown"],
+      ["text/html", "html"],
+      ["application/json", "html"],
+    ]) {
+      const response = await request.get(path, { headers: { Accept: accept } });
+      expect(response.status(), path).toBe(404);
+      expect(response.headers()["content-type"]).toMatch(new RegExp(`^text/${format}\\b`));
+      expect(response.headers().vary.toLowerCase().split(/,\s*/)).toContain("accept");
+      const body = await response.text();
+      if (format === "markdown") {
+        expect(body).toBe(markdown);
+      } else {
+        expect(body).toContain("Page not found");
+        expect(body).toContain('rel="alternate" type="text/markdown" href="/404.md"');
+      }
+    }
+  }
+});
+
+test("HEAD uses the same status and media type without a response body", async ({ request }) => {
+  for (const [path, status] of [
+    ["/", 200],
+    ["/__toolseam-missing-discovery-page", 404],
+  ] as const) {
+    for (const accept of ["text/html", "text/markdown"]) {
+      const response = await request.head(path, { headers: { Accept: accept } });
+      expect(response.status()).toBe(status);
+      expect(response.headers()["content-type"].split(";")[0]).toBe(accept);
+      expect(response.headers().vary.toLowerCase().split(/,\s*/)).toContain("accept");
+      expect((await response.body()).byteLength).toBe(0);
+    }
+  }
+});
+
+test("serves and advertises a content-derived Markdown twin for each public page", async ({
+  request,
+}) => {
+  const paths = [
+    ["/", "Test the tools between"],
+    ["/about/", "About Toolseam"],
+    ["/contact/", "Contact Toolseam"],
+    ["/privacy/", "Toolseam privacy"],
+    ["/docs/", "Quickstart"],
+    ["/docs/cli/", "Toolseam CLI"],
+    ["/docs/diagnostics/", "Diagnostic codes"],
+    ["/docs/end-to-end/", "End-to-End Guide"],
+    ["/docs/guarantees-and-limits/", "Guarantees & Limits"],
+    ["/docs/adapters/ai-sdk-and-python/", "AI SDK, Python & tools-json"],
+    ["/docs/adapters/maf-dotnet/", "Microsoft Agent Framework"],
+    ["/docs/adapters/mastra/", "Mastra"],
+  ];
+  for (const [path, title] of paths) {
+    const alternate = `${path === "/" ? "/index" : path.slice(0, -1)}.md`;
+    const html = await request.get(path, { headers: { Accept: "text/html" } });
+    expect(await html.text(), path).toContain(`type="text/markdown" href="${alternate}"`);
+    const direct = await request.get(alternate);
+    expect(direct.status(), alternate).toBe(200);
+    expect(direct.headers()["content-type"]).toMatch(/^text\/markdown\b/);
+    expect(direct.headers().vary ?? "").not.toMatch(/\baccept\b/i);
+    const markdown = await direct.text();
+    expect(markdown.split("\n")[0], alternate).toContain(title);
+    expect(markdown.length, alternate).toBeGreaterThan(500);
+    const negotiated = await request.get(path, { headers: { Accept: "text/markdown" } });
+    expect(negotiated.status(), path).toBe(200);
+    expect(await negotiated.text()).toBe(markdown);
+  }
+
+  const quickstart = await request.get("/docs?from=agent", {
+    headers: { Accept: "text/markdown" },
+  });
+  expect(quickstart.status()).toBe(200);
+  expect(quickstart.url()).toMatch(/\/docs\/\?from=agent$/);
+  const quickstartMarkdown = await quickstart.text();
+  expect(quickstartMarkdown).toContain("toolseam.provider.json");
+  const release = await (await request.get("/version.json")).json();
+  if (release.version !== "unreleased") {
+    expect(quickstartMarkdown).toContain(
+      `npm install --save-dev --save-exact @toolseam/core@${release.version}`,
+    );
+  }
+
+  const endToEnd = await (await request.get("/docs/end-to-end.md")).text();
+  expect(endToEnd).toMatch(/```ts\nimport [^\n]+\nimport /);
+  expect(await (await request.get("/docs/cli.md")).text()).toContain("| Exit code |");
+});
+
+test("serves static assets without negotiated cache headers", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const css = html.match(/"([^"]*\/_astro\/[^"]+\.css)"/)?.[1];
+  const script = html.match(/"([^"]*\/_astro\/[^"]+\.js)"/)?.[1];
+  expect(css).toBeDefined();
+  expect(script).toBeDefined();
+  for (const [path, type] of [
+    [css ?? "", /^text\/css\b/],
+    [script ?? "", /javascript\b/],
+    ["/mark.svg", /^image\/svg\+xml\b/],
+    ["/schemas/provider.schema.json", /^application\/json\b/],
+    ["/llms.txt", /^text\/plain\b/],
+    ["/pagefind/pagefind-entry.json", /^application\/json\b/],
+  ] as const) {
+    const response = await request.get(path, { headers: { Accept: "text/markdown" } });
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(type);
+    expect(response.headers().vary ?? "").not.toMatch(/\baccept\b/i);
+    expect(response.headers()["cache-control"]).not.toBe("no-store");
+  }
 });
 
 test("serves the agent index and every local resource it links to", async ({ request }) => {
@@ -80,7 +229,7 @@ test("serves the agent index and every local resource it links to", async ({ req
   const links = [...body.matchAll(/^- \[[^\]]+\]\((\/[^)]+)\)/gm)].map(([, path]) => path);
   expect(links).toEqual(
     expect.arrayContaining([
-      "/docs/cli/",
+      "/docs/cli.md",
       "/schemas/provider.schema.json",
       "/schemas/consumer.schema.json",
     ]),

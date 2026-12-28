@@ -17,17 +17,17 @@ Exit 0 means compatible within the supported checks. Exit 1 means the check foun
 ## Documentation
 
 - [Toolseam overview](/index.md): Markdown introduction and workflow.
-- [Quickstart](/docs/): Install the CLI, generate manifests, and run your first check.
-- [CLI reference](/docs/cli/): Commands, output formats, and exit codes.
-- [End-to-end guide](/docs/end-to-end/): Reproduce a passing and failing check in CI.
-- [Guarantees and limits](/docs/guarantees-and-limits/): Supported comparisons and inconclusive results.
-- [Diagnostic codes](/docs/diagnostics/): Diagnose a compatibility report.
+- [Quickstart](/docs.md): Install the CLI, generate manifests, and run your first check.
+- [CLI reference](/docs/cli.md): Commands, output formats, and exit codes.
+- [End-to-end guide](/docs/end-to-end.md): Reproduce a passing and failing check in CI.
+- [Guarantees and limits](/docs/guarantees-and-limits.md): Supported comparisons and inconclusive results.
+- [Diagnostic codes](/docs/diagnostics.md): Diagnose a compatibility report.
 
 ## Adapters
 
-- [Mastra](/docs/adapters/mastra/): Export a provider manifest from a Mastra agent.
-- [Microsoft Agent Framework](/docs/adapters/maf-dotnet/): Export .NET tool definitions and convert them with the CLI.
-- [Vercel AI SDK, Python, and other stacks](/docs/adapters/ai-sdk-and-python/): Use the package adapter or import exported JSON tool definitions.
+- [Mastra](/docs/adapters/mastra.md): Export a provider manifest from a Mastra agent.
+- [Microsoft Agent Framework](/docs/adapters/maf-dotnet.md): Export .NET tool definitions and convert them with the CLI.
+- [Vercel AI SDK, Python, and other stacks](/docs/adapters/ai-sdk-and-python.md): Use the package adapter or import exported JSON tool definitions.
 
 ## Schemas and examples
 
@@ -41,6 +41,6 @@ Exit 0 means compatible within the supported checks. Exit 1 means the check foun
 
 - [npm package](https://www.npmjs.com/package/@toolseam/core): Official package containing the `toolseam` binary.
 - [Source and issue tracker](https://github.com/DevJoaoLopes/toolseam): Open-source project, releases, and contribution guidance.
-- [About](/about/): Project scope and maintenance.
-- [Contact](/contact/): Public issue tracker and private security reporting.
-- [Privacy](/privacy/): How the documentation site and local CLI handle data.
+- [About](/about.md): Project scope and maintenance.
+- [Contact](/contact.md): Public issue tracker and private security reporting.
+- [Privacy](/privacy.md): How the documentation site and local CLI handle data.

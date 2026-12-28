@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FORBIDDEN_ENTRIES = new Set([
@@ -11,21 +11,59 @@ const FORBIDDEN_ENTRIES = new Set([
   "wrangler.json",
   "wrangler.jsonc",
 ]);
+const ASSET_DIRECTORIES = new Set(["_astro", "brands", "pagefind"]);
 
-function checkStaticAssets(directory) {
+function checkStaticAssets(directory, prefix = "", excluded = []) {
   for (const name of readdirSync(directory)) {
     // Wrangler can bundle or apply these as Pages runtime/config entries rather than static assets.
     if (FORBIDDEN_ENTRIES.has(name.toLowerCase())) {
       throw new Error(`Unsupported Pages runtime entry: ${name}`);
     }
     const path = join(directory, name);
+    const route = `${prefix}/${name}`;
     const stat = lstatSync(path);
     if (stat.isDirectory()) {
-      checkStaticAssets(path);
+      if (!prefix && ASSET_DIRECTORIES.has(name)) {
+        checkStaticAssets(path);
+        excluded.push(`${route}/*`);
+      } else {
+        checkStaticAssets(path, route, excluded);
+      }
     } else if (!stat.isFile()) {
       throw new Error(`Not a regular static asset: ${name}`);
+    } else if (!name.endsWith(".html")) {
+      excluded.push(route);
     }
   }
+}
+
+function bundle(target) {
+  assertStaticDirectory(target);
+  const exclude = [];
+  checkStaticAssets(target, "", exclude);
+  // Older published candidates and rollback builds have only the original Markdown files.
+  if (!existsSync(join(target, "docs.md"))) return;
+  for (const companion of ["index.md", "404.md"]) {
+    if (!exclude.includes(`/${companion}`)) {
+      throw new Error(`Missing Markdown companion: ${companion}`);
+    }
+  }
+  if (
+    exclude.length > 99 ||
+    exclude.some((route) => {
+      if (route.endsWith("/*")) return !ASSET_DIRECTORIES.has(route.slice(1, -2));
+      return !/^\/[a-z0-9_./-]+$/i.test(route) || route.length > 100;
+    })
+  ) {
+    throw new Error(
+      "Static asset exclusions exceed Cloudflare Pages route limits or contain unsafe paths",
+    );
+  }
+  const routes = { version: 1, include: ["/*"], exclude: exclude.sort() };
+  writeFileSync(join(target, "_routes.json"), `${JSON.stringify(routes, null, 2)}\n`, {
+    flag: "wx",
+  });
+  copyFileSync(new URL("./pages-worker.mjs", import.meta.url), join(target, "_worker.js"));
 }
 
 function assertStaticDirectory(target) {
@@ -100,6 +138,8 @@ const [mode, target] = args;
 if (mode === "assets" && target && args.length === 2) {
   assertStaticDirectory(target);
   checkStaticAssets(target);
+} else if (mode === "bundle" && target && args.length === 2) {
+  bundle(target);
 } else if (mode === "project" && target) {
   if (args.length === 2) {
     await checkProject(target);
@@ -107,11 +147,11 @@ if (mode === "assets" && target && args.length === 2) {
     await checkProject(target, args[3]);
   } else {
     throw new Error(
-      "Usage: node scripts/deploy/pages.mjs assets <directory> | project <name> [--require-site <url>]",
+      "Usage: node scripts/deploy/pages.mjs <assets|bundle> <directory> | project <name> [--require-site <url>]",
     );
   }
 } else {
   throw new Error(
-    "Usage: node scripts/deploy/pages.mjs assets <directory> | project <name> [--require-site <url>]",
+    "Usage: node scripts/deploy/pages.mjs <assets|bundle> <directory> | project <name> [--require-site <url>]",
   );
 }

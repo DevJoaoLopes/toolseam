@@ -97,13 +97,15 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .pages-tooling
-          sparse-checkout: scripts/deploy/pages.mjs
+          sparse-checkout: |
+            scripts/deploy/pages.mjs
+            scripts/deploy/pages-worker.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - name: Keep Pages tooling outside the candidate checkout
         run: |
-          cp .pages-tooling/scripts/deploy/pages.mjs "$RUNNER_TEMP/pages.mjs"
+          cp .pages-tooling/scripts/deploy/pages.mjs .pages-tooling/scripts/deploy/pages-worker.mjs "$RUNNER_TEMP/"
           rm -rf .pages-tooling
 
       - name: Checkout candidate commit
@@ -167,6 +169,7 @@ jobs:
           rm -rf "$RUNNER_TEMP/pages-production"
           mkdir -p "$RUNNER_TEMP/pages-production"
           cp -R apps/website/dist "$RUNNER_TEMP/pages-production/assets"
+          node "$RUNNER_TEMP/pages.mjs" bundle "$RUNNER_TEMP/pages-production/assets"
 
       - name: Verify production Pages project
         env:
@@ -176,7 +179,7 @@ jobs:
         run: node "$RUNNER_TEMP/pages.mjs" project toolseam --require-site "$SITE_URL"
 
       # A non-main branch preserves the hosted verification gate without changing production.
-      - name: Upload static candidate to Pages
+      - name: Upload candidate to Pages
         id: deploy_candidate
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -328,6 +331,8 @@ jobs:
           echo "Verifying public domain: $SITE_URL"
           node -e '
             import assert from "node:assert/strict";
+            import { existsSync } from "node:fs";
+            import { join } from "node:path";
             const siteUrl = process.env.SITE_URL;
             const baseUrl = siteUrl.replace(/\/$/, "");
             const expectedVersion = process.env.EXPECTED_VERSION;
@@ -382,6 +387,22 @@ jobs:
               });
               await checkEndpoint("/robots.txt", (text) => assert.ok(text.includes("User-agent"), "robots.txt invalid"));
               await checkEndpoint("/sitemap.xml", (text) => assert.ok(text.includes("urlset") || text.includes("<url>"), "sitemap.xml invalid"));
+              if (existsSync(join(process.env.RUNNER_TEMP, "pages-production/assets/_worker.js"))) {
+                for (const [path, status, text] of [
+                  ["/", 200, "toolseam check"],
+                  ["/__toolseam-markdown-verification", 404, "](/llms.txt)"],
+                ]) {
+                  for (const media of ["text/markdown", "text/html"]) {
+                    const response = await fetch(`${baseUrl}${path}`, { headers: { Accept: media } });
+                    assert.equal(response.status, status, `${path} ${media}`);
+                    assert.equal(response.headers.get("content-type")?.split(";")[0], media);
+                    assert.ok(response.headers.get("vary")?.toLowerCase().split(/,\s*/).includes("accept"));
+                    const content = await response.text();
+                    if (media === "text/markdown") assert.ok(content.includes(text));
+                    else assert.match(content, /^<!doctype html>/i);
+                  }
+                }
+              }
               console.log("All public production domain endpoints verified successfully!");
             }
 
@@ -439,7 +460,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          sparse-checkout: scripts/deploy/pages.mjs
+          sparse-checkout: |
+            scripts/deploy/pages.mjs
+            scripts/deploy/pages-worker.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -478,7 +501,7 @@ jobs:
               throw new Error(`Unexpected entries in preview working directory: ${entries.join(", ")}`);
             }
           '
-          node scripts/deploy/pages.mjs assets "$PREVIEW_WORKDIR/assets"
+          node scripts/deploy/pages.mjs bundle "$PREVIEW_WORKDIR/assets"
 
       - name: Verify Pages project
         if: steps.preview_meta.outputs.has_artifact == 'true'

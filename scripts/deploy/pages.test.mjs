@@ -1,12 +1,71 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./pages.mjs", import.meta.url));
+
+test("Pages stages the trusted worker and excludes only real assets and reserved asset directories", (t) => {
+  const dist = mkdtempSync(join(tmpdir(), "pages-bundle-"));
+  t.after(() => rmSync(dist, { recursive: true, force: true }));
+  const bundle = () => spawnSync(process.execPath, [script, "bundle", dist], { encoding: "utf8" });
+  const write = (name, body = "") => writeFileSync(join(dist, name), body);
+  const output = (name) => join(dist, name);
+  write("index.html");
+  write("index.md");
+  write("404.md");
+
+  assert.equal(bundle().status, 0, "Older candidates should remain static");
+  assert.equal(existsSync(output("_worker.js")), false);
+
+  write("docs.md");
+  write("_worker.js", "artifact runtime");
+  assert.match(bundle().stderr, /Unsupported Pages runtime entry: _worker\.js/);
+  assert.equal(readFileSync(output("_worker.js"), "utf8"), "artifact runtime");
+  rmSync(output("_worker.js"));
+
+  write("bad*.md");
+  assert.match(bundle().stderr, /unsafe paths/);
+  rmSync(output("bad*.md"));
+
+  mkdirSync(output("_astro"));
+  mkdirSync(output("docs"));
+  mkdirSync(output("schemas"));
+  write("_astro/chunk.js");
+  write("docs/index.html");
+  write("docs/cli.md");
+  write("schemas/provider.schema.json");
+  const staged = bundle();
+  assert.equal(staged.status, 0, staged.stderr);
+  assert.equal(
+    readFileSync(output("_worker.js"), "utf8"),
+    readFileSync(new URL("./pages-worker.mjs", import.meta.url), "utf8"),
+  );
+  const routes = JSON.parse(readFileSync(output("_routes.json"), "utf8"));
+  assert.deepEqual(routes, {
+    version: 1,
+    include: ["/*"],
+    exclude: [
+      "/404.md",
+      "/_astro/*",
+      "/docs.md",
+      "/docs/cli.md",
+      "/index.md",
+      "/schemas/provider.schema.json",
+    ],
+  });
+});
 
 test("Pages accepts the static site but rejects runtime/config entries, missing files, and symlinks", (t) => {
   const dist = mkdtempSync(join(tmpdir(), "pages-assets-"));

@@ -1,8 +1,18 @@
 ---
 import Default from "@astrojs/starlight/components/Footer.astro";
 import { releaseInfo } from "../../lib/release-info";
+
+const isNotFound = Astro.locals.starlightRoute.id === "404";
 ---
 
+{
+  isNotFound && (
+    <p class="sl-markdown-content">
+      Continue with the <a href="/docs/">quickstart</a>, <a href="/sitemap.xml">sitemap</a>, or{" "}
+      <a href="/llms.txt">agent index</a>.
+    </p>
+  )
+}
 <Default />
 <p data-testid="release-version" class="docs-release-indicator">
   {releaseInfo.experimental ? "Experimental beta" : "Version"}: {releaseInfo.version}

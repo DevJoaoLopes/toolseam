@@ -169,6 +169,10 @@ test("deploy-website.yml: verifies ancestry, inputs, quality gates, candidate de
     "Sparse Pages tooling checkout must use an isolated subdirectory path",
   );
   assert.equal(steps[candidateCheckoutIndex].with?.path, undefined);
+  assert.match(
+    steps[toolingCheckoutIndex].with["sparse-checkout"],
+    /scripts\/deploy\/pages-worker\.mjs/,
+  );
   assert.ok(
     steps[keepToolingIndex].run.includes(`cp ${toolingPath}/scripts/deploy/pages.mjs`),
     "Keep Pages tooling step must copy pages.mjs from the isolated checkout path",
@@ -196,6 +200,7 @@ test("deploy-website.yml: verifies ancestry, inputs, quality gates, candidate de
   const build = steps.find((step) => step.name === "Build production bundle");
   assert.match(build.run, /pnpm --filter @toolseam\/website build/);
   assert.match(build.run, /rm -rf "\$RUNNER_TEMP\/pages-production"/);
+  assert.match(build.run, /pages\.mjs" bundle "\$RUNNER_TEMP\/pages-production\/assets"/);
   assert.equal(build.env.PUBLIC_DEPLOY_ENV, "production");
   assert.doesNotMatch(JSON.stringify(build), /secrets\./);
   assert.doesNotMatch(raw, /(?:exec|npx) vercel|VERCEL_TOKEN/);
@@ -299,6 +304,7 @@ test("PR previews upload static data from a successful same-repository PR run", 
   const checkout = preview.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout.with.ref, "${{ github.sha }}");
   assert.equal(checkout.with["persist-credentials"], false);
+  assert.match(checkout.with["sparse-checkout"], /scripts\/deploy\/pages-worker\.mjs/);
   const download = preview.steps.find((step) =>
     step.uses?.startsWith("actions/download-artifact@"),
   );
@@ -310,7 +316,7 @@ test("PR previews upload static data from a successful same-repository PR run", 
     (step) => step.name === "Verify static assets and clean working directory",
   );
   assert.match(verifyAssets.run, /entries\.length !== 1 \|\| entries\[0\] !== "assets"/);
-  assert.match(verifyAssets.run, /pages\.mjs assets "\$PREVIEW_WORKDIR\/assets"/);
+  assert.match(verifyAssets.run, /pages\.mjs bundle "\$PREVIEW_WORKDIR\/assets"/);
 
   const verifyProject = preview.steps.find((step) => step.name === "Verify Pages project");
   assert.match(verifyProject.run, /pages\.mjs project toolseam$/m);

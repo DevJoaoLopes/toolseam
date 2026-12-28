@@ -7,7 +7,7 @@ GitHub Actions builds the static Astro site and uploads `apps/website/dist` with
 Follow these steps once the Cloudflare Pages workflow is on `main`:
 
 1. **Choose and register the domain.** Use Cloudflare Registrar in the existing account that hosts `devjoaolopes.com`. Confirm availability, registration and renewal prices, and record the chosen hostname on [#92](https://github.com/DevJoaoLopes/toolseam/issues/92). Registration is the only planned paid item.
-2. **Create the `toolseam` Pages project.** In that same Cloudflare account, create a Direct Upload project named `toolseam`, with production branch `main`. Do not connect Git for automatic production deploys, and do not add Pages Functions, bindings, or provider-side secrets. Confirm the project name and assigned `pages.dev` hostname in the dashboard, or create it with Wrangler:
+2. **Create the `toolseam` Pages project.** In that same Cloudflare account, create a Direct Upload project named `toolseam`, with production branch `main`. Use the built-in Pages asset binding for the Markdown Function. Set **Settings → Runtime → Fail open / closed** to **Fail open** so Pages serves the static site if the Free plan request quota is exhausted. Confirm the project name and assigned `pages.dev` hostname in the dashboard, or create it with Wrangler:
 
    ```sh
    npx wrangler@4.174.0 pages project create toolseam --production-branch=main
