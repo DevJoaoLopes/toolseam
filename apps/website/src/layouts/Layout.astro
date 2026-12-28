@@ -14,14 +14,11 @@ import "../styles/story.css";
 import { releaseInfo } from "../lib/release-info";
 
 interface Props {
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
 }
 
-const {
-  title = "Toolseam — Keep your agent and UI in sync",
-  description = "Catch breaking tool contracts between AI agents and frontend apps in CI, before deployment. Open-source contract testing with Toolseam.",
-} = Astro.props;
+const { title, description } = Astro.props;
 
 const production = import.meta.env.PUBLIC_DEPLOY_ENV === "production" && !!Astro.site;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
@@ -59,6 +56,8 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     <meta name="twitter:card" content="summary_large_image" />
     {Astro.site && <meta property="og:image" content={new URL("/og.png", Astro.site)} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="describedby" href="/llms.txt" />
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -85,6 +84,9 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
       </p>
       <nav aria-label="Footer">
         <a href="/docs/">Docs</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+        <a href="/privacy/">Privacy</a>
         <a href="https://github.com/DevJoaoLopes/toolseam/blob/main/LICENSE">MIT license ↗</a>
       </nav>
     </footer>
