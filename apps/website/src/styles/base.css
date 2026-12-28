@@ -206,8 +206,9 @@ img {
 
 .site-footer nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 22px;
+  gap: 8px 22px;
   font-size: 13px;
 }
 

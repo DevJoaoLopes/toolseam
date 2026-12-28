@@ -209,7 +209,7 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   const entryResponse = await request.get("/pagefind/pagefind-entry.json");
   expect(entryResponse.status()).toBe(200);
   const entry = await entryResponse.json();
-  expect(entry.languages.en.page_count).toBe(7);
+  expect(entry.languages.en.page_count).toBe(8);
 
   await page.goto("/docs/");
 
@@ -278,6 +278,11 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
         '#starlight__search .pagefind-ui__result-link[href*="/docs/adapters/ai-sdk-and-python/"]',
       )
       .first(),
+  ).toBeVisible();
+
+  await searchInput.fill('"TypeScript package reference"');
+  await expect(
+    page.locator('#starlight__search .pagefind-ui__result-link[href*="/docs/cli/"]').first(),
   ).toBeVisible();
 });
 

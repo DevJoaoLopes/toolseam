@@ -7,6 +7,7 @@ const production = process.env.PUBLIC_DEPLOY_ENV === "production";
 const origin = process.env.SITE_URL || undefined;
 
 const head = [
+  { tag: "link", attrs: { rel: "describedby", href: "/llms.txt" } },
   {
     tag: "meta",
     attrs: {
@@ -58,6 +59,7 @@ export default defineConfig({
       components: {
         SiteTitle: "./src/components/docs/DocsSiteTitle.astro",
         Footer: "./src/components/docs/DocsFooter.astro",
+        Head: "./src/components/docs/DocsHead.astro",
       },
       expressiveCode: {
         themes: ["github-dark", "github-light"],
@@ -102,6 +104,7 @@ export default defineConfig({
         {
           label: "Reference",
           items: [
+            { label: "Toolseam CLI", slug: "docs/cli" },
             { label: "Guarantees & Limits", slug: "docs/guarantees-and-limits" },
             { label: "Diagnostic codes", slug: "docs/diagnostics" },
           ],

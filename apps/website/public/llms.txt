@@ -1,0 +1,46 @@
+# Toolseam
+
+> Toolseam is an open-source CLI for consumer-driven tool contract testing between AI agents and UIs. It compares local JSON manifests in development and CI.
+
+### When to use Toolseam
+
+Use Toolseam when an agent and its UI ship independently, when UI components render backend tool results, or when the agent depends on frontend tools and approval flags. Generate the provider manifest from the agent's tool definitions and the consumer manifest from what the UI uses. Use integration tests for live behavior and protocol conformance.
+
+Follow the quickstart to pin the published CLI as a development dependency, then run:
+
+```sh
+npx --no-install toolseam check --provider toolseam.provider.json --consumer toolseam.consumer.json --strict --format json
+```
+
+Exit 0 means compatible within the supported checks. Exit 1 means the check found a breaking change. Exit 2 means an input or CLI error, or an inconclusive comparison with strict mode. Read the JSON report for comparisons and stderr for input or CLI errors.
+
+## Documentation
+
+- [Toolseam overview](/index.md): Markdown introduction and workflow.
+- [Quickstart](/docs/): Install the CLI, generate manifests, and run your first check.
+- [CLI reference](/docs/cli/): Commands, output formats, and exit codes.
+- [End-to-end guide](/docs/end-to-end/): Reproduce a passing and failing check in CI.
+- [Guarantees and limits](/docs/guarantees-and-limits/): Supported comparisons and inconclusive results.
+- [Diagnostic codes](/docs/diagnostics/): Diagnose a compatibility report.
+
+## Adapters
+
+- [Mastra](/docs/adapters/mastra/): Export a provider manifest from a Mastra agent.
+- [Microsoft Agent Framework](/docs/adapters/maf-dotnet/): Export .NET tool definitions and convert them with the CLI.
+- [Vercel AI SDK, Python, and other stacks](/docs/adapters/ai-sdk-and-python/): Use the package adapter or import exported JSON tool definitions.
+
+## Schemas and examples
+
+- [Provider manifest JSON Schema](/schemas/provider.schema.json): Metadata and tools provided by an agent.
+- [Consumer manifest JSON Schema](/schemas/consumer.schema.json): Required tools and their expected inputs and results.
+- [Provider example](/examples/provider.json): Sample provider manifest.
+- [Consumer example](/examples/consumer.json): Matching consumer manifest for a CLI smoke check.
+- [Release metadata](/version.json): The package version and source revision represented by this site build.
+
+## Project
+
+- [npm package](https://www.npmjs.com/package/@toolseam/core): Official package containing the `toolseam` binary.
+- [Source and issue tracker](https://github.com/DevJoaoLopes/toolseam): Open-source project, releases, and contribution guidance.
+- [About](/about/): Project scope and maintenance.
+- [Contact](/contact/): Public issue tracker and private security reporting.
+- [Privacy](/privacy/): How the documentation site and local CLI handle data.

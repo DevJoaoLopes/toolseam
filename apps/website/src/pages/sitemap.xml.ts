@@ -1,6 +1,9 @@
-export function GET({ site }: { site: URL | undefined }) {
+import { getCollection } from "astro:content";
+
+export async function GET({ site }: { site: URL | undefined }) {
+  const docs = site ? await getCollection("docs", ({ data }) => !data.draft) : [];
   const urls = site
-    ? ["/", "/docs/", "/docs/diagnostics/"]
+    ? ["/", ...docs.map(({ id }) => `/${id}/`).sort()]
         .map((path) => `<url><loc>${new URL(path, site).href.replaceAll("&", "&amp;")}</loc></url>`)
         .join("")
     : "";
