@@ -96,12 +96,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          path: .pages-tooling
           sparse-checkout: scripts/deploy/pages.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - name: Keep Pages tooling outside the candidate checkout
-        run: cp scripts/deploy/pages.mjs "$RUNNER_TEMP/pages.mjs"
+        run: |
+          cp .pages-tooling/scripts/deploy/pages.mjs "$RUNNER_TEMP/pages.mjs"
+          rm -rf .pages-tooling
 
       - name: Checkout candidate commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
