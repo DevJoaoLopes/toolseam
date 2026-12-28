@@ -262,19 +262,23 @@ test("docs search indexes docs pages and excludes the custom landing page", asyn
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /ToolsJsonExporter/,
   );
-  const mafHrefs = await page
-    .locator("#starlight__search .pagefind-ui__result-link")
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href") || ""));
-  expect(mafHrefs.some((href) => href.includes("/docs/adapters/maf-dotnet/"))).toBe(true);
+  await expect(
+    page
+      .locator('#starlight__search .pagefind-ui__result-link[href*="/docs/adapters/maf-dotnet/"]')
+      .first(),
+  ).toBeVisible();
 
   await searchInput.fill("exportProviderManifestFromTools");
   await expect(page.locator("#starlight__search .pagefind-ui__message")).toContainText(
     /exportProviderManifestFromTools/,
   );
-  const aiHrefs = await page
-    .locator("#starlight__search .pagefind-ui__result-link")
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href") || ""));
-  expect(aiHrefs.some((href) => href.includes("/docs/adapters/ai-sdk-and-python/"))).toBe(true);
+  await expect(
+    page
+      .locator(
+        '#starlight__search .pagefind-ui__result-link[href*="/docs/adapters/ai-sdk-and-python/"]',
+      )
+      .first(),
+  ).toBeVisible();
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
