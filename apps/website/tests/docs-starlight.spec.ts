@@ -51,6 +51,9 @@ test("docs at /docs/ uses Starlight sidebar, search, Install heading, and theme 
   await expect(installHeading).toBeVisible();
   await expect(installHeading).toHaveAttribute("id", "install");
   await expect(page.locator(".docs-button").first()).toHaveCSS("text-decoration-line", "none");
+  await expect(page.getByText("Bounded Zod 3 support starts in")).toContainText(
+    "1.0.0-beta.2; it is not available in beta.1",
+  );
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -89,12 +92,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(copied).toContain(`@toolseam/core@${version} as an exact development dependency`);
     expect(copied).toContain(`@toolseam/mastra@${version} as an exact development dependency`);
     expect(copied).toContain("Use the exact Toolseam version selected above throughout");
-    if (version === "1.0.0-beta.2") {
-      expect(copied).not.toContain("@1.0.0-beta.1");
-      await expect(page.getByText("Bounded Zod 3 support starts in")).toContainText(
-        "1.0.0-beta.2; it is not available in beta.1",
-      );
-    }
+    const copiedPins = Array.from(
+      copied.matchAll(/@toolseam\/(?:core|mastra)@[^"'\s`]+/g),
+      (match) => match[0].replace(/[.,;]+$/, ""),
+    );
+    expect(copiedPins).toEqual([`@toolseam/core@${version}`, `@toolseam/mastra@${version}`]);
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
