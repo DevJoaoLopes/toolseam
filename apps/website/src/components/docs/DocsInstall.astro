@@ -1,11 +1,11 @@
 ---
 import { releaseInfo } from "../../lib/release-info";
-import { setupPrompt } from "../../lib/setup-prompt";
+import { hasPublishedRelease, setupPrompt } from "../../lib/setup-prompt";
+import CopyPrompt from "../CopyPrompt";
 import Quickstart from "../landing/Quickstart";
-import CopyPrompt from "./CopyPrompt";
 
 const isUnreleased = releaseInfo.version === "unreleased";
-const hasPublishedRelease = !isUnreleased && releaseInfo.releaseTag === `v${releaseInfo.version}`;
+const showSetupPrompt = hasPublishedRelease(releaseInfo);
 ---
 
 {
@@ -26,5 +26,5 @@ const hasPublishedRelease = !isUnreleased && releaseInfo.releaseTag === `v${rele
 }
 <div class="docs-quickstart not-content">
   <Quickstart client:load version={releaseInfo.version} />
-  {hasPublishedRelease && <CopyPrompt client:load prompt={setupPrompt(releaseInfo.version)} />}
+  {showSetupPrompt && <CopyPrompt client:load prompt={setupPrompt(releaseInfo.version)} />}
 </div>

@@ -1,4 +1,5 @@
 ---
+import CopyPrompt from "../components/CopyPrompt";
 import CodeBridge from "../components/landing/CodeBridge";
 import ContractStory from "../components/landing/ContractStory";
 import Ecosystem from "../components/landing/Ecosystem.astro";
@@ -7,6 +8,7 @@ import HeroWorkbench from "../components/landing/HeroWorkbench";
 import WhyToolseam from "../components/landing/WhyToolseam.astro";
 import Layout from "../layouts/Layout.astro";
 import { releaseInfo } from "../lib/release-info";
+import { hasPublishedRelease, setupPrompt } from "../lib/setup-prompt";
 
 const title = "Toolseam | AI Agent Contract Testing CLI";
 const description =
@@ -30,6 +32,7 @@ const software = {
     "https://www.npmjs.com/package/@toolseam/core",
   ],
 };
+const showSetupPrompt = hasPublishedRelease(releaseInfo);
 ---
 
 <Layout {title} {description}>
@@ -54,6 +57,13 @@ const software = {
         View on GitHub <span aria-hidden="true">↗</span>
       </a>
     </div>
+    {
+      showSetupPrompt && (
+        <div class="hero-setup-prompt">
+          <CopyPrompt client:load prompt={setupPrompt(releaseInfo.version)} />
+        </div>
+      )
+    }
     <ul class="hero-guarantees" aria-label="Toolseam execution guarantees">
       <li>Zero LLM calls</li>
       <li>Deterministic in ms</li>

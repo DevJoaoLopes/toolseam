@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { setupPrompt } from "./setup-prompt.ts";
+import { hasPublishedRelease, setupPrompt } from "./setup-prompt.ts";
+
+test("hasPublishedRelease requires a concrete version with matching v-prefixed release tag", () => {
+  assert.equal(hasPublishedRelease({ version: "1.0.0-beta.2", releaseTag: "v1.0.0-beta.2" }), true);
+  assert.equal(hasPublishedRelease({ version: "1.0.0", releaseTag: "v1.0.0" }), true);
+  assert.equal(hasPublishedRelease({ version: "unreleased", releaseTag: "" }), false);
+  assert.equal(hasPublishedRelease({ version: "unreleased", releaseTag: "vunreleased" }), false);
+  assert.equal(hasPublishedRelease({ version: "1.0.0-beta.2", releaseTag: "" }), false);
+  assert.equal(
+    hasPublishedRelease({ version: "1.0.0-beta.2", releaseTag: "v1.0.0-beta.1" }),
+    false,
+  );
+});
 
 test("setup prompt pins both packages as exact dev dependencies and points to the existing skill", () => {
   const prompt = setupPrompt("1.0.0-beta.1");
